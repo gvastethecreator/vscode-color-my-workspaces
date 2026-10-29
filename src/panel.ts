@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
+import { logError } from "./log.ts";
 import { ALL_CHROME_ELEMENTS, type ChromeElement } from "./managedKeys.ts";
 import { STATUS_ICONS } from "./icons.ts";
 import { PALETTE } from "./palette.ts";
@@ -36,8 +37,9 @@ export function openColorPanel(
     if (!message) {
       return;
     }
-    void onMessage(message).catch(() => {
-      void vscode.window.showErrorMessage("Color My Workspaces could not complete that panel action.");
+    void onMessage(message).catch((error: unknown) => {
+      logError(`panel ${message.type}`, error);
+      void vscode.window.showErrorMessage("Color My Workspaces could not complete that panel action. See the Color My Workspaces output for details.");
     });
   });
   current.onDidDispose(() => {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
+import { mkdir, open, readFile, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { normalizeHex } from "./color.ts";
 
@@ -38,7 +38,7 @@ export class ColorFavorites {
     await mkdir(this.directory, { recursive: true });
     const lockPath = path.join(this.directory, "favorites.lock");
     let lock;
-    try { lock = await open(lockPath, "wx"); }
+    try { lock = await acquireLock(lockPath); }
     catch (error) {
       if ((error as NodeJS.ErrnoException).code === "EEXIST") {
         throw new Error("Favorites are locked by another update. Retry after it finishes. If a window crashed, close all VS Code windows before removing favorites.lock from extension storage.");
@@ -81,6 +81,22 @@ export class ColorFavorites {
       return name === undefined ? latest.filter((entry) => entry.id !== expected.id)
         : latest.map((entry) => entry.id === expected.id ? { ...entry, name: name.trim() } : entry);
     });
+  }
+}
+
+const STALE_LOCK_MS = 60_000;
+
+// A crashed window can leave favorites.lock behind. A change takes milliseconds, so an old lock is stale.
+async function acquireLock(lockPath: string) {
+  try { return await open(lockPath, "wx"); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    let age: number;
+    try { age = Date.now() - (await stat(lockPath)).mtimeMs; }
+    catch { return open(lockPath, "wx"); }
+    if (age < STALE_LOCK_MS) throw error;
+    await unlink(lockPath).catch((unlinkError: NodeJS.ErrnoException) => { if (unlinkError.code !== "ENOENT") throw unlinkError; });
+    return open(lockPath, "wx");
   }
 }
 

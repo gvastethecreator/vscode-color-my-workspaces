@@ -2,6 +2,15 @@
 
 All notable changes to Color My Workspaces are documented in this file.
 
+## [0.1.2] - 2026-10-29
+
+- Fixed: a `favorites.lock` left by a crashed window no longer blocks Favorite Colors forever. A lock older than 60 seconds is treated as stale and replaced; a fresh lock still blocks concurrent updates.
+- Failed commands, panel actions and workspace color writes now log their cause to a "Color My Workspaces" output channel, and the error message points to it.
+- Activation no longer fails if the initial state load throws. The error is logged, commands stay registered, and state loads again on first use or the next settings change.
+- Reset to Inherited Settings and Apply Factory Defaults ask for the scope and confirmation before taking the write queue, so other color updates are not delayed while a dialog is open.
+- Packaging: the VSIX no longer includes `CONTEXT.md`.
+- Updated development dependencies (`@types/node` 26.6.6, `@vscode/vsce` 4.1.0).
+
 ## [0.1.1] - 2026-10-26
 
 - Refreshed README screenshots from the packaged extension running in stable VS Code.

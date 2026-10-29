@@ -19,7 +19,6 @@ const required = [
   "extension/readme.md",
   "extension/changelog.md",
   "extension/license.txt",
-  "extension/context.md",
 ];
 for (const file of required) {
   if (!normalizedNames.has(file)) {
@@ -30,7 +29,7 @@ for (const file of required) {
 const forbidden = entries
   .map((entry) => entry.name)
   .filter((name) =>
-    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.vscode-test)(\/|$)|\/media\/source\/|\.code-workspace$|\.(ts|map)$/.test(
+    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.vscode-test)(\/|$)|\/media\/source\/|\/context\.md$|\.code-workspace$|\.(ts|map)$/.test(
       name,
     ),
   );

@@ -1,4 +1,5 @@
-import { changeSettings } from "./settingsActions.ts";
+import { requestSettingsChange } from "./settingsActions.ts";
+import { logError } from "./log.ts";
 import * as vscode from "vscode";
 import {
   ALL_CHROME_ELEMENTS,
@@ -117,7 +118,10 @@ export class WorkspaceColorController implements vscode.Disposable {
       this.refreshTimer = undefined;
       void this.writes
         .enqueue(() => this.refreshNow(), { coalesceKey: "refresh" })
-        .catch(() => this.showWriteError());
+        .catch((error: unknown) => {
+          logError("refresh", error);
+          return this.showWriteError();
+        });
     }, 40);
   }
 
@@ -295,16 +299,26 @@ export class WorkspaceColorController implements vscode.Disposable {
   }
 
   async runResetSettings(): Promise<void> {
+    // Ask first; the write queue stays free while the user decides.
+    const apply = await requestSettingsChange("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "inherit", false);
+    if (!apply) {
+      return;
+    }
     await this.writes.enqueue(async () => {
-      if (await changeSettings("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "inherit", false)) {
+      if (await apply()) {
         await this.refreshNow();
       }
     });
   }
 
   async runSetDefaults(): Promise<void> {
+    // Ask first; the write queue stays free while the user decides.
+    const apply = await requestSettingsChange("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "defaults", false);
+    if (!apply) {
+      return;
+    }
     await this.writes.enqueue(async () => {
-      if (await changeSettings("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "defaults", false)) {
+      if (await apply()) {
         await this.refreshNow();
       }
     });
@@ -525,7 +539,8 @@ export class WorkspaceColorController implements vscode.Disposable {
         await vscode.workspace
           .getConfiguration("workbench")
           .update("colorCustomizations", plan.value, TARGET);
-      } catch {
+      } catch (error) {
+        logError("write workbench.colorCustomizations", error);
         // Automatic refreshes retry on every change; report their failure once per session.
         if (notifyIfStale || !this.autoWriteErrorShown) {
           this.autoWriteErrorShown ||= !notifyIfStale;
