@@ -12,9 +12,5 @@ logs/
 .scratch/
 .local/
 .code-review-graph/
-docs/codemap/.staging/
 .vscode/settings.json
 test-workspace/.vscode/
-docs/codemap/.review/
-docs/codemap/.publication/
-docs/codemap/.publisher.lock

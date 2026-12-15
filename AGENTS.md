@@ -50,5 +50,4 @@ Single-context: root `CONTEXT.md` plus `docs/adr/`. See `docs/agents/domain.md`.
 - `src/color.ts`, `src/palette.ts`, `src/identity.ts`, `src/icons.ts`, `src/ownership.ts`, `src/panelState.ts`
 - `src/*.test.ts` — Node test runner
 - `test-workspace/` — Extension Host folder
-- `docs/codemap/` — generated map; refresh with `$maintain-code-map`
 - `docs/agents/` — issue tracker, triage labels, domain docs
