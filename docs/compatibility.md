@@ -30,7 +30,7 @@ Minimum VS Code: 1.134.0
 | Unit tests | Identity, ownership, conflict, queue, colors, compatibility, panel parser, status, manifest | Local pass: 100 tests |
 | Installed VSIX | Isolated install, automatic activation apply, command registration, explicit reapply | Local pass on stable 1.136.1; CI package gate configured |
 | Media | Dimensions, alpha, deterministic rerender | Local pass: four files; release gate configured |
-| Performance | Hot paths, coalescing, bundle size, activation, three panel cycles | Local/CI budgets |
+| Performance | Hot paths, coalescing, bundle size, activation, three panel cycles | Pure budgets locally and in CI; Extension Host timings are logged with a 10 s hang ceiling |
 
 CI source: `.github/workflows/ci.yml`.
 

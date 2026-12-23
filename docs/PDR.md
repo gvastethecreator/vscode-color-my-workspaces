@@ -6,7 +6,7 @@ Extension id: `gvastethecreator.color-my-workspaces`
 
 ## Status
 
-0.1.1 release candidate · Priority P0
+0.1.3 release candidate · Priority P0
 
 ## Product summary
 
@@ -187,7 +187,7 @@ Implementation may produce and verify the current VSIX without registry credenti
 
 ## Accepted PR implementation
 
-Favorite Colors supports up to 24 named colors across projects in the current user's extension storage. Save does not apply a color. Apply uses the existing color ownership controller. Rename and Delete reject stale selections from another window. An exclusive storage lock and atomic file replacement prevent concurrent windows from overwriting changes. A crashed writer can leave a lock; close all VS Code windows before removing that lock from extension storage. Preferences exclude the current color, label and identity. Clear Color remains the operation that restores owned workbench colors.
+Favorite Colors supports up to 24 named colors across projects in the current user's extension storage. Save does not apply a color. Apply uses the existing color ownership controller. Rename and Delete reject stale selections from another window. An exclusive storage lock and atomic file replacement prevent concurrent windows from overwriting changes. A crashed writer can leave a lock; a lock older than 60 seconds is treated as stale and replaced. Preferences exclude the current color, label and identity. Clear Color remains the operation that restores owned workbench colors.
 
 The two settings actions first ask for one scope. Apply Factory Defaults writes manifest defaults only in that scope. Reset to Inherited Settings removes explicit values only there. Both preserve language overrides and settings in other scopes. User and Workspace are available; Folder is available only for resource settings in a workspace file. Cancelling either picker or confirmation makes no change. A failed write reports how many keys changed; it does not claim an atomic settings transaction.
 

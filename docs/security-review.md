@@ -1,7 +1,7 @@
 # Security and privacy review
 
 Review date: 2026-09-03
-Release candidate: 0.1.1
+Release candidate: 0.1.3
 
 ## Data inventory
 
@@ -68,7 +68,7 @@ Development dependency updates require lockfile review, unit/type/build/package 
 
 ## Network and logging review
 
-Runtime search found no `fetch`, XMLHttpRequest, WebSocket, telemetry, output channel, or logger. Repository/Marketplace URLs are metadata. The only runtime URL is the exact support URL opened after a user click.
+Runtime search found no `fetch`, XMLHttpRequest, WebSocket, or telemetry. The only logger is the local "Color My Workspaces" output channel, which records failed operations with their error message and stack trace. That text can include local file paths. Repository/Marketplace URLs are metadata. The only runtime URL is the exact support URL opened after a user click.
 
 ## Residual risks
 

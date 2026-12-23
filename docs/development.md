@@ -1,6 +1,6 @@
 # Development
 
-Use pnpm 12.1. Do not switch package managers.
+Use the pnpm version pinned in `packageManager`. Do not switch package managers.
 
 ## Commands
 
@@ -17,6 +17,7 @@ Use pnpm 12.1. Do not switch package managers.
 | `pnpm run vsix` | Production VSIX |
 | `pnpm run inspect:vsix` | Required/forbidden archive entries and manifest consistency |
 | `pnpm run test:vsix` | Package, inspect, install into isolated directories, activate, and apply |
+| `pnpm audit --prod --audit-level high` | Production dependency audit |
 | `pnpm run check:release` | Manifest, changelog, README, PDR, command, and setting consistency |
 
 ## Architecture
