@@ -17,7 +17,8 @@ Color My Workspaces:
 - has no telemetry, account, cloud service, or product network request;
 - does not read document contents or scan workspace files;
 - does not execute workspace code, binaries, tasks, or shell commands;
-- never logs configuration values, paths, environment values, secrets, or clipboard bytes;
+- never deliberately logs configuration values, environment values, secrets, or clipboard bytes;
+- writes error messages and stack traces for failed operations to a local output channel; these can include file paths;
 - writes only workspace configuration selected by the user and local VS Code workspace state;
 - writes one clipboard hex value only after the explicit Copy color action;
 - opens only the allowlisted HTTPS repository support URL.

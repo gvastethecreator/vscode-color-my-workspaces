@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { ColorFavorites } from "./favorites.ts";
@@ -24,5 +24,20 @@ test("favorites serialize windows, reject stale edits and enforce capacity", asy
     assert.equal((await first.read()).length, 24);
     await second.update((await second.read())[0]!);
     assert.equal((await first.read()).length, 23);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("a fresh lock blocks updates and a stale one is replaced", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "color-favorites-lock-"));
+  try {
+    const favorites = new ColorFavorites(directory);
+    const lock = path.join(directory, "favorites.lock");
+    await writeFile(lock, "");
+    await assert.rejects(favorites.save("Blocked", "#123456"), /locked by another update/);
+    const old = new Date(Date.now() - 120_000);
+    await utimes(lock, old, old);
+    await favorites.save("Recovered", "#123456");
+    assert.equal((await favorites.read())[0]!.name, "Recovered");
+    await favorites.save("Unlocked", "#654321");
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

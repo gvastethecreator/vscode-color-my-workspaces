@@ -26,6 +26,7 @@ import {
   rebindWorkspaceLocalState,
   type WorkspaceLocalState,
 } from "./localState.ts";
+import { logError } from "./log.ts";
 import {
   keepExternalConflictValues,
   planManagedColorApply,
@@ -117,7 +118,10 @@ export class WorkspaceColorController implements vscode.Disposable {
       this.refreshTimer = undefined;
       void this.writes
         .enqueue(() => this.refreshNow(), { coalesceKey: "refresh" })
-        .catch(() => this.showWriteError());
+        .catch((error) => {
+          logError("refresh", error);
+          return this.showWriteError();
+        });
     }, 40);
   }
 
@@ -295,16 +299,21 @@ export class WorkspaceColorController implements vscode.Disposable {
   }
 
   async runResetSettings(): Promise<void> {
-    await this.writes.enqueue(async () => {
-      if (await changeSettings("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "inherit", false)) {
-        await this.refreshNow();
-      }
-    });
+    await this.changeSettingsThenRefresh("inherit");
   }
 
   async runSetDefaults(): Promise<void> {
+    await this.changeSettingsThenRefresh("defaults");
+  }
+
+  private async changeSettingsThenRefresh(mode: "defaults" | "inherit"): Promise<void> {
+    // Dialogs run before the queue so an unanswered prompt cannot delay color writes.
+    const apply = await changeSettings("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, mode, false);
+    if (!apply) {
+      return;
+    }
     await this.writes.enqueue(async () => {
-      if (await changeSettings("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "defaults", false)) {
+      if (await apply()) {
         await this.refreshNow();
       }
     });
@@ -525,7 +534,8 @@ export class WorkspaceColorController implements vscode.Disposable {
         await vscode.workspace
           .getConfiguration("workbench")
           .update("colorCustomizations", plan.value, TARGET);
-      } catch {
+      } catch (error) {
+        logError("write workbench.colorCustomizations", error);
         // Automatic refreshes retry on every change; report their failure once per session.
         if (notifyIfStale || !this.autoWriteErrorShown) {
           this.autoWriteErrorShown ||= !notifyIfStale;

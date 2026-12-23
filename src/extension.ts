@@ -1,8 +1,10 @@
 import * as vscode from "vscode";
+import { initLog, logError } from "./log.ts";
 import { StatusController } from "./statusController.ts";
 import { WorkspaceColorController } from "./workspaceColorController.ts";
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  initLog(context);
   const status = new StatusController();
   const controller = new WorkspaceColorController(context, status);
   context.subscriptions.push(status, controller);
@@ -12,8 +14,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       vscode.commands.registerCommand(command, async () => {
         try {
           await action();
-        } catch {
-          await vscode.window.showErrorMessage("Color My Workspaces could not complete that action.");
+        } catch (error) {
+          logError(command, error);
+          await vscode.window.showErrorMessage("Color My Workspaces could not complete that action. See the Color My Workspaces output for details.");
         }
       }),
     );
@@ -46,7 +49,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.window.onDidChangeActiveColorTheme(() => controller.scheduleRefresh()),
   );
 
-  await controller.initialize();
+  try {
+    await controller.initialize();
+  } catch (error) {
+    logError("initialize", error);
+  }
 }
 
 export function deactivate(): void {}

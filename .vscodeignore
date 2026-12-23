@@ -22,6 +22,7 @@ esbuild.js
 AGENTS.md
 CLAUDE.md
 SECURITY.md
+CONTEXT.md
 **/*.map
 **/*.ts
 media/*.svg
