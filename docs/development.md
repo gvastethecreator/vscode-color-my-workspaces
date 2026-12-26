@@ -102,9 +102,9 @@ Modern UI omits title/activity/status borders. High-contrast themes supply an em
 ## Generated artifacts
 
 - `dist/`, `dist-test/`, `.vscode-test/`, and `*.vsix` are ignored.
-- `media/source/color-my-workspaces-approved.png` is the accepted icon source asset.
-- The approved icon remains raster throughout the pipeline; do not recreate an SVG interpretation.
-- `pnpm run icons` regenerates the committed icon and social PNGs. The social image uses the 1200 × 560 workspace preview and the current icon.
+- `media/source/color-my-workspaces.svg` defines the icon and its three palettes. Keep the original nine-folder artwork in `media/source/color-my-workspaces-approved.png` for reference.
+- Run `pnpm run icons` to regenerate both icon sizes, the README cover, both previews and the social image. Pass `sunset`, `reef` or `pop` to switch all of them in one step, for example `pnpm run icons reef`. The SVG keeps that selection.
+- Each palette folder contains a stack of three real VS Code captures and a settings capture. The projects use custom colors with **A tone for each bar** off. The quick pick is shared. These assets do not change the extension's 18 swatches.
 - The VSIX excludes source, tests, scripts, docs, source maps, scratch data, and high-resolution/source media.
 
 ## Extension commands

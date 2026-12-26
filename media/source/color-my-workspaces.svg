@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="512" height="512" viewBox="0 0 128 128" role="img" aria-label="Color My Workspaces">
+  <defs>
+    <linearGradient id="sunset-site" x2="90%" y2="60%">
+      <stop stop-color="#ffe136"/>
+      <stop offset=".55" stop-color="#ffb413"/>
+      <stop offset="1" stop-color="#ff7108"/>
+    </linearGradient>
+    <linearGradient id="sunset-docs" x2="90%" y2="65%">
+      <stop stop-color="#ff6456"/>
+      <stop offset=".5" stop-color="#ff344f"/>
+      <stop offset="1" stop-color="#ff167f"/>
+    </linearGradient>
+    <linearGradient id="sunset-api" x2="88%" y2="100%">
+      <stop stop-color="#b15cff"/>
+      <stop offset=".48" stop-color="#883aff"/>
+      <stop offset="1" stop-color="#5631f7"/>
+    </linearGradient>
+
+    <linearGradient id="reef-site" x2="90%" y2="60%">
+      <stop stop-color="#ccf636"/>
+      <stop offset=".5" stop-color="#74e535"/>
+      <stop offset="1" stop-color="#29cc40"/>
+    </linearGradient>
+    <linearGradient id="reef-docs" x2="90%" y2="65%">
+      <stop stop-color="#20f1dd"/>
+      <stop offset=".5" stop-color="#05d6db"/>
+      <stop offset="1" stop-color="#09b1e9"/>
+    </linearGradient>
+    <linearGradient id="reef-api" x2="88%" y2="100%">
+      <stop stop-color="#3699ff"/>
+      <stop offset=".48" stop-color="#315cff"/>
+      <stop offset="1" stop-color="#4924fa"/>
+    </linearGradient>
+
+    <linearGradient id="pop-site" x2="90%" y2="60%">
+      <stop stop-color="#2ee9ff"/>
+      <stop offset=".56" stop-color="#13adff"/>
+      <stop offset="1" stop-color="#2972ff"/>
+    </linearGradient>
+    <linearGradient id="pop-docs" x2="90%" y2="65%">
+      <stop stop-color="#ffed32"/>
+      <stop offset=".5" stop-color="#ffca13"/>
+      <stop offset="1" stop-color="#ff9112"/>
+    </linearGradient>
+    <linearGradient id="pop-api" x2="88%" y2="100%">
+      <stop stop-color="#ff547a"/>
+      <stop offset=".5" stop-color="#ff197b"/>
+      <stop offset="1" stop-color="#ce0bbc"/>
+    </linearGradient>
+
+    <linearGradient id="glint" x2="0" y2="100%">
+      <stop stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="100%">
+      <stop stop-color="#170530" stop-opacity="0"/>
+      <stop offset="1" stop-color="#170530" stop-opacity=".26"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <path id="window" d="M0 22V9a9 9 0 0 1 9-9h70a9 9 0 0 1 9 9v65H66V22Z"/>
+    <clipPath id="bounds"><use xlink:href="#window"/></clipPath>
+    <path id="rim" d="M0 11V9a9 9 0 0 1 9-9h70a9 9 0 0 1 9 9v2a9 9 0 0 0-9-9H9a9 9 0 0 0-9 9Z" fill="url(#glint)"/>
+    <g id="depth">
+      <use xlink:href="#rim"/>
+      <g clip-path="url(#bounds)">
+        <rect x="-14" y="14" width="88" height="88" rx="10" fill="#28012e" opacity=".37" filter="url(#shadow)"/>
+      </g>
+      <path fill="#360525" opacity=".17" d="M84 22l4-4v56H66v-4h18z"/>
+      <path fill="#fff" opacity=".11" d="M72 22h12l4-4H72z"/>
+    </g>
+  </defs>
+
+  <g transform="translate(36 4)">
+    <use xlink:href="#window" fill="url(#sunset-site)"/>
+    <use xlink:href="#depth"/>
+  </g>
+  <g transform="translate(20 20)">
+    <use xlink:href="#window" fill="url(#sunset-docs)"/>
+    <use xlink:href="#depth"/>
+  </g>
+  <g transform="translate(4 36)">
+    <rect width="88" height="88" rx="9" fill="#141414"/>
+    <path fill="url(#sunset-api)" d="M0 9a9 9 0 0 1 9-9h70a9 9 0 0 1 9 9v15H24v42h64v13a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9Z"/>
+    <use xlink:href="#rim"/>
+    <path fill="#1a0248" opacity=".15" d="M0 24h24v42H0z"/>
+    <path fill="url(#edge)" d="M0 0h24v7H0z" transform="translate(0 31) scale(1 -1)"/>
+    <path fill="#fff" opacity=".12" d="M0 66h88v13a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9Z"/>
+    <path fill="#fff" opacity=".22" d="M0 66h88l-3 2H3Z"/>
+    <path fill="#240052" opacity=".29" d="M0 75a9 9 0 0 0 9 9h70a9 9 0 0 0 9-9v4a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9Z"/>
+  </g>
+</svg>

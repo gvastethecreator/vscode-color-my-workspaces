@@ -1,4 +1,4 @@
-![Three VS Code windows with different colors for the API, docs and website](media/preview.png)
+![Color My Workspaces — the three-window icon beside the API, docs and website in their own VS Code colors](media/cover.png)
 
 ## Open a folder and it is painted
 
@@ -6,11 +6,13 @@ The color comes from the folder itself, so it is the same every day. Nothing to 
 
 ### Change it from the status bar
 
-Click the project name, at the bottom left, and pick a color.
+Click the project name at the bottom left. Pick the folder color or one of 18 ready-made colors.
+
+![The project name in the status bar and the VS Code color picker it opens](media/preview.png)
 
 ### Choose what gets painted
 
-Title bar, activity bar, status bar and command center, each on its own. Open **Color My Workspaces Settings** and click a bar in the preview to turn it on or off.
+Open **Color My Workspaces Settings** to mix your own color or enter a hex value. Click the title bar, activity bar, status bar or command center in the preview to turn its color on or off.
 
 ![The interactive window, color picker and workspace settings in VS Code](media/preview-settings.png)
 

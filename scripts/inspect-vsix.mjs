@@ -14,6 +14,7 @@ const required = [
   "extension/dist/panel.js",
   "extension/dist/panel.css",
   "extension/media/icon.png",
+  "extension/media/cover.png",
   "extension/media/preview.png",
   "extension/media/preview-settings.png",
   "extension/readme.md",
@@ -46,7 +47,7 @@ if (archive.length > 5 * 1024 * 1024) {
   throw new Error(`VSIX is unexpectedly large: ${archive.length} bytes`);
 }
 
-for (const name of ["extension/media/preview.png", "extension/media/preview-settings.png"]) {
+for (const name of ["extension/media/cover.png", "extension/media/preview.png", "extension/media/preview-settings.png"]) {
   const entry = entries.find((candidate) => candidate.name === name);
   const preview = pngMetadata(extractEntry(archive, entry), name);
   if (preview.width < 640 || preview.width > 1200 || preview.height < 200 || preview.height > 800 || ![4, 6].includes(preview.colorType)) {
