@@ -82,6 +82,7 @@ The integration suite proves:
 - CSS and JavaScript are bundled local resources;
 - dynamic values use DOM properties and `textContent`;
 - only `SUPPORT_URL` can open externally;
+- the only allowed command link is `workspaceColor.reapply`, which asks before replacing external changes;
 - `retainContextWhenHidden` stays off.
 
 ## Theme keys
@@ -100,7 +101,7 @@ Modern UI omits title/activity/status borders. High-contrast themes supply an em
 - `dist/`, `dist-test/`, `.vscode-test/`, and `*.vsix` are ignored.
 - `media/source/color-my-workspaces-approved.png` is the accepted icon source asset.
 - The approved icon remains raster throughout the pipeline; do not recreate an SVG interpretation.
-- `pnpm run icons` regenerates the committed icon and social PNGs.
+- `pnpm run icons` regenerates the committed icon and social PNGs. The social image uses the 1200 × 560 workspace preview and the current icon.
 - The VSIX excludes source, tests, scripts, docs, source maps, scratch data, and high-resolution/source media.
 
 ## Extension commands

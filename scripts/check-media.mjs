@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import sharp from "sharp";
 
 const deterministicOutputs = [
   ["media/icon.png", 256, 256],
   ["media/icon-512.png", 512, 512],
-  ["media/social-preview.png", 1280, 420],
+  ["media/social-preview.png", 1280, 640],
 ];
 const previews = [
   ["media/preview.png", "Workspace preview"],
@@ -27,21 +27,31 @@ for (const [file, width, height] of deterministicOutputs) {
   }
 }
 
-const rendered = spawnSync(process.execPath, ["scripts/render-icons.mjs"], {
-  cwd: process.cwd(),
-  encoding: "utf8",
-  stdio: "pipe",
-});
-if (rendered.status !== 0) {
-  process.stderr.write(rendered.stderr);
-  throw new Error("Media rendering failed");
-}
-
-for (const [file] of deterministicOutputs) {
-  const after = digest(await readFile(file));
-  if (after !== before.get(file)) {
-    throw new Error(`${file} is stale or its rendering is not deterministic`);
+// Render in isolation so validation never replaces the approved files.
+await mkdir(".scratch", { recursive: true });
+const stage = await mkdtemp(".scratch/media-");
+try {
+  await mkdir(`${stage}/media/source`, { recursive: true });
+  await mkdir(`${stage}/scripts`);
+  for (const file of [
+    "media/source/color-my-workspaces-approved.png",
+    "media/preview.png",
+    "scripts/render-icons.mjs",
+    "scripts/render-social.mjs",
+  ]) {
+    await copyFile(file, `${stage}/${file}`);
   }
+  for (const script of ["scripts/render-icons.mjs", "scripts/render-social.mjs"]) {
+    execFileSync(process.execPath, [script], { cwd: stage });
+  }
+  for (const [file] of deterministicOutputs) {
+    const after = digest(await readFile(`${stage}/${file}`));
+    if (after !== before.get(file)) {
+      throw new Error(`${file} is stale or its rendering is not deterministic`);
+    }
+  }
+} finally {
+  await rm(stage, { recursive: true, force: true });
 }
 
 for (const [file, label] of previews) {

@@ -1,512 +1,323 @@
-import { STATUS_ICON_SVG } from "./statusIconSvg.ts";
+import { applyHslContrast, contrastForeground, hexToHsl, hslToHex, normalizeHex } from "./color.ts";
+import { chromeTones, type PanelState } from "./panelState.ts";
 import { SUPPORT_URL, type PanelMessage } from "./panelMessages.ts";
-import type { PanelState } from "./panelState.ts";
 import "./panel.css";
 
-declare function acquireVsCodeApi<T = unknown>(): {
-  postMessage(message: PanelMessage): void;
-  getState(): T | undefined;
-  setState(state: T): void;
-};
+declare function acquireVsCodeApi(): { postMessage(message: PanelMessage): void };
 
-const vscode = acquireVsCodeApi<{ lastColor?: string }>();
-
-const picker = element<HTMLInputElement>("picker");
+const vscode = acquireVsCodeApi();
+const main = document.querySelector("main")!;
+const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const bars = document.querySelectorAll<HTMLButtonElement>("[data-flag]");
+const chips = document.querySelectorAll<HTMLButtonElement>("[data-color]");
 const hex = element<HTMLInputElement>("hex");
-const hexError = element<HTMLElement>("hexError");
-const copyHex = element<HTMLButtonElement>("copyHex");
-const clearColor = element<HTMLButtonElement>("clearColor");
-const resetSettings = element<HTMLButtonElement>("resetSettings");
-const label = element<HTMLInputElement>("label");
-const showLabel = element<HTMLInputElement>("showLabel");
-const showIcon = element<HTMLInputElement>("showIcon");
-const statusBarClick = element<HTMLSelectElement>("statusBarClick");
-const pickIcon = element<HTMLButtonElement>("pickIcon");
-const pickIconGlyph = element<HTMLElement>("pickIconGlyph");
-const pickIconId = element<HTMLElement>("pickIconId");
-const iconMenu = element<HTMLElement>("iconMenu");
-const stepped = element<HTMLInputElement>("stepped");
-const separateBars = element<HTMLInputElement>("separateBars");
-const autoApply = element<HTMLInputElement>("autoApply");
-const statusLine = element<HTMLElement>("statusLine");
-const conflictNotice = element<HTMLElement>("conflictNotice");
-const chromeNote = element<HTMLElement>("chromeNote");
-const statusPreviewChip = element<HTMLElement>("statusPreviewChip");
-const statusPreviewIcon = element<HTMLElement>("statusPreviewIcon");
-const statusPreviewLabel = element<HTMLElement>("statusPreviewLabel");
-const hue = element<HTMLInputElement>("hue");
+const field = element("field");
+const canvas = document.querySelector("canvas")!;
+const dot = element("dot");
+const home = element("home");
 const saturation = element<HTMLInputElement>("saturation");
-const brightness = element<HTMLInputElement>("brightness");
 const contrast = element<HTMLInputElement>("contrast");
-const hueValue = element<HTMLOutputElement>("hueValue");
-const saturationValue = element<HTMLOutputElement>("saturationValue");
-const brightnessValue = element<HTMLOutputElement>("brightnessValue");
-const contrastValue = element<HTMLOutputElement>("contrastValue");
+const label = element<HTMLInputElement>("label");
+const showLabel = element("showLabel");
+const pickIcon = element("pickIcon");
+const iconMenu = element("iconMenu");
+const options = [...iconMenu.querySelectorAll("button")];
+const target = element<HTMLSelectElement>("statusBarClick");
 
-let colorTimer: number | undefined;
-let labelTimer: number | undefined;
-let hasWorkspace = false;
-let baseHsl = { h: 0, s: 0, l: 0 };
+let state: PanelState;
+let color: string;
+let hsl: { h: number; s: number; l: number };
+let fieldKey = "";
+let timer: number | undefined;
+let pending: string | undefined;
+let noticeTimer: number | undefined;
 
-function element<T extends HTMLElement>(id: string): T {
-  const value = document.getElementById(id);
-  if (!value) {
-    throw new Error(`Missing panel element: ${id}`);
-  }
-  return value as T;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function validHex(value: string): boolean {
-  return /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim());
-}
-
-function normalizeHex(value: string): string {
-  const raw = value.trim().replace("#", "");
-  const expanded = raw.length === 3 ? raw.split("").map((character) => character + character).join("") : raw;
-  return `#${expanded.toLowerCase()}`;
-}
-
-function rgbToHsl(red: number, green: number, blue: number): { h: number; s: number; l: number } {
-  const r = red / 255;
-  const g = green / 255;
-  const b = blue / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const lightness = (max + min) / 2;
-  if (max === min) {
-    return { h: 0, s: 0, l: lightness * 100 };
-  }
-  const delta = max - min;
-  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
-  let hue = 0;
-  if (max === r) {
-    hue = (g - b) / delta + (g < b ? 6 : 0);
-  } else if (max === g) {
-    hue = (b - r) / delta + 2;
-  } else {
-    hue = (r - g) / delta + 4;
-  }
-  return { h: hue * 60, s: saturation * 100, l: lightness * 100 };
-}
-
-function hexToHsl(value: string): { h: number; s: number; l: number } {
-  const normalized = normalizeHex(value).slice(1);
-  return rgbToHsl(
-    Number.parseInt(normalized.slice(0, 2), 16),
-    Number.parseInt(normalized.slice(2, 4), 16),
-    Number.parseInt(normalized.slice(4, 6), 16),
-  );
-}
-
-function hslToHex(hue: number, saturation: number, lightness: number): string {
-  const s = clamp(saturation, 0, 100) / 100;
-  const l = clamp(lightness, 0, 100) / 100;
-  const h = ((hue % 360) + 360) % 360;
-  const chroma = (1 - Math.abs(2 * l - 1)) * s;
-  const secondary = chroma * (1 - Math.abs(((h / 60) % 2) - 1));
-  const offset = l - chroma / 2;
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  if (h < 60) {
-    r = chroma; g = secondary;
-  } else if (h < 120) {
-    r = secondary; g = chroma;
-  } else if (h < 180) {
-    g = chroma; b = secondary;
-  } else if (h < 240) {
-    g = secondary; b = chroma;
-  } else if (h < 300) {
-    r = secondary; b = chroma;
-  } else {
-    r = chroma; b = secondary;
-  }
-  const channel = (value: number) =>
-    Math.round(clamp((value + offset) * 255, 0, 255)).toString(16).padStart(2, "0");
-  return `#${channel(r)}${channel(g)}${channel(b)}`;
-}
-
-function colorFromSliders(): string {
-  const amount = Number(contrast.value) / 50;
-  const s = clamp(baseHsl.s * (0.35 + amount * 0.65), 0, 100);
-  const l = clamp(50 + (baseHsl.l - 50) * amount, 0, 100);
-  return hslToHex(baseHsl.h, s, l);
-}
-
-function sliderFocused(): boolean {
-  return [hue, saturation, brightness, contrast].includes(document.activeElement as HTMLInputElement);
-}
-
-function setSliderOutputs(): void {
-  hueValue.textContent = String(Math.round(Number(hue.value)));
-  saturationValue.textContent = String(Math.round(Number(saturation.value)));
-  brightnessValue.textContent = String(Math.round(Number(brightness.value)));
-  contrastValue.textContent = String(Math.round(Number(contrast.value)));
-}
-
-function setBaseFromHex(value: string): void {
-  if (!validHex(value)) {
-    return;
-  }
-  baseHsl = hexToHsl(value);
-  hue.value = String(Math.round(baseHsl.h));
-  saturation.value = String(Math.round(baseHsl.s));
-  brightness.value = String(Math.round(baseHsl.l));
-  contrast.value = "50";
-  setSliderOutputs();
-}
-
-function setHexError(invalid: boolean): void {
-  hexError.hidden = !invalid;
-  hex.setAttribute("aria-invalid", invalid ? "true" : "false");
-}
-
-function renderIcon(target: HTMLElement, id: string): void {
-  target.replaceChildren();
-  const markup = STATUS_ICON_SVG[id] ?? STATUS_ICON_SVG.folder;
-  if (!markup) {
-    return;
-  }
-  const parsed = new DOMParser().parseFromString(markup, "image/svg+xml");
-  if (parsed.documentElement.nodeName.toLowerCase() !== "svg") {
-    return;
-  }
-  const svg = document.importNode(parsed.documentElement, true);
-  svg.classList.add("status-icon");
-  target.append(svg);
-}
-
-function setIconPreview(id: string, show: boolean): void {
-  renderIcon(pickIconGlyph, id);
-  renderIcon(statusPreviewIcon, id);
-  pickIconId.textContent = id;
-  statusPreviewIcon.hidden = !show;
-  for (const option of iconMenu.querySelectorAll<HTMLButtonElement>(".icon-option")) {
-    option.setAttribute("aria-selected", option.dataset.icon === id ? "true" : "false");
+function renderBars(painted: boolean): void {
+  const tones = color === state.color ? state.tones : chromeTones(color, state.stepped);
+  for (const chip of chips) chip.ariaPressed = String(painted && chip.dataset.color === color);
+  for (const button of bars) {
+    const key = button.dataset.flag as keyof PanelState["flags"];
+    const enabled = state.hasWorkspace && state.flags[key];
+    button.ariaPressed = String(enabled);
+    const surface = key === "titleBar" || key === "statusBar" ? button.parentElement! : button;
+    const paint = painted && enabled && !state.highContrast;
+    surface.style.setProperty("--bar", paint ? tones[key] : "var(--vscode-editorWidget-background)");
+    surface.style.setProperty("--ink", paint ? contrastForeground(tones[key]) : "var(--muted)");
   }
 }
 
-function applyStatusPreview(showName: boolean, showIconValue: boolean): void {
-  label.disabled = !showName;
-  pickIcon.disabled = !hasWorkspace;
-  statusPreviewChip.hidden = (showName && Boolean(statusPreviewLabel.textContent)) || showIconValue;
-  statusPreviewLabel.hidden = !showName;
-  statusPreviewIcon.hidden = !showIconValue;
-}
-
-function applyState(state: PanelState): void {
-  statusLine.textContent = !state.hasWorkspace
-    ? "Open a folder or saved workspace to color this window."
+function applyState(next: PanelState, folder: string | undefined): void {
+  const cleared = state?.applied && !next.applied && next.hasWorkspace;
+  state = next;
+  main.hidden = false;
+  const available = state.hasWorkspace;
+  for (const block of main.querySelectorAll<HTMLElement>("section, footer")) block.inert = !available;
+  element("project").textContent = state.projectName;
+  element("statusLine").textContent = !available
+    ? "Open a folder to paint this window."
     : state.highContrast
-      ? "Chrome painting is suspended while a high-contrast theme is active."
-      : state.applied
-        ? "This workspace color is applied and can be restored safely."
-        : "No workspace color has been applied yet.";
-  conflictNotice.hidden = state.conflictCount === 0;
-  conflictNotice.textContent =
-    state.conflictCount === 0
-      ? ""
-      : `${state.conflictCount} external color ${state.conflictCount === 1 ? "change is" : "changes are"} being preserved.`;
-  chromeNote.textContent = state.chromeNote;
-  separateBars.checked = !state.modernUi;
-  autoApply.checked = state.autoApply;
-  hasWorkspace = state.hasWorkspace;
-  document.body.classList.toggle("high-contrast-suspended", state.highContrast);
-
-  statusPreviewChip.style.backgroundColor = state.chipColor;
-  statusPreviewLabel.textContent = state.statusPreviewText;
-  statusPreviewLabel.style.color = state.statusForeground;
-  statusPreviewIcon.style.color = state.statusForeground;
-  setIconPreview(state.statusIcon, state.showStatusBarIcon);
-
-  if (document.activeElement !== picker) {
-    picker.value = state.color;
+      ? "High Contrast is on, so VS Code keeps its own colors. Your color is saved for later."
+      : !state.applied
+        ? "Not painted. Pick a color to paint this window."
+        : state.color === folder
+          ? "Painted with its folder color. It is always the same for this folder."
+          : "Painted with your color. It is saved in this workspace.";
+  if (state.applied || !available) element("notice").hidden = true;
+  if (cleared) {
+    element("notice").hidden = false;
+    window.clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => { element("notice").hidden = true; }, 3000);
   }
-  if (document.activeElement !== hex) {
-    hex.value = state.color;
-    setHexError(false);
-  }
-  if (!sliderFocused()) {
-    setBaseFromHex(state.color);
-  }
-  if (document.activeElement !== label) {
-    label.value = state.projectName;
-    label.placeholder = state.derivedName || "Workspace";
-  }
-  showLabel.checked = state.showStatusBarLabel;
-  showIcon.checked = state.showStatusBarIcon;
-  if (document.activeElement !== statusBarClick) {
-    statusBarClick.value = state.statusBarClick;
-  }
-  stepped.checked = state.stepped;
-  applyStatusPreview(state.showStatusBarLabel, state.showStatusBarIcon);
+  element("conflictNotice").hidden = !available || !state.conflictCount;
+  element("conflictText").textContent = `Something else changed ${state.conflictCount} of these colors.`;
+  element<HTMLButtonElement>("reset").disabled = !state.applied;
+  element("autoApply").ariaChecked = String(available && state.autoApply);
+  element("stepped").ariaChecked = String(available && state.stepped);
+  const classic = element("separateBars");
+  classic.ariaChecked = String(available && !state.modernUi);
+  classic.title = state.chromeNote.replace("Disable experimental Modern UI", "Use the classic bars");
+  target.value = state.statusBarClick;
 
-  clearColor.disabled = !state.applied;
-  resetSettings.disabled = false;
-  copyHex.disabled = !state.hasWorkspace || !validHex(state.color);
-  autoApply.disabled = !state.hasWorkspace;
-  separateBars.disabled = !state.hasWorkspace;
-  label.disabled = !state.hasWorkspace || !state.showStatusBarLabel;
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-action='applyFromFolder'], [data-action='surprise']")) {
-    button.disabled = !state.hasWorkspace;
+  if (document.activeElement !== label) label.value = available ? state.projectName : "";
+  label.placeholder = state.derivedName;
+  label.disabled = !available || !state.showStatusBarLabel;
+  showLabel.ariaPressed = String(available && state.showStatusBarLabel);
+  showLabel.title = state.showStatusBarLabel ? "Hide the name" : "Show the name";
+  const icon = options.find((option) => option.dataset.icon === state.statusIcon) ?? options[1];
+  pickIcon.replaceChildren(icon.firstElementChild!.cloneNode(true));
+  pickIcon.classList.toggle("off", !state.showStatusBarIcon);
+  pickIcon.ariaLabel = `Choose the icon. ${state.showStatusBarIcon ? icon.title : "No icon"}`;
+  for (const option of options) {
+    option.ariaSelected = String(option === (state.showStatusBarIcon ? icon : options[0]));
   }
-  for (const input of document.querySelectorAll<HTMLInputElement>("[data-flag]")) {
-    const key = input.dataset.flag as keyof PanelState["flags"];
-    input.checked = Boolean(state.flags[key]);
-    input.disabled = !state.hasWorkspace;
+
+  home.hidden = !available || !folder;
+  if (folder) {
+    const hue = hexToHsl(folder)!.h;
+    home.style.setProperty("left", `${hue / 3.6}%`);
+    home.classList.toggle("reverse", hue > 300);
+    home.classList.toggle("near-end", hue > 240);
   }
-  for (const chip of document.querySelectorAll<HTMLButtonElement>(".palette-chip")) {
-    const chipColor = chip.dataset.color ?? "";
-    chip.style.setProperty("--chip-color", chipColor);
-    const current = chipColor.toLowerCase() === state.color.toLowerCase();
-    chip.classList.toggle("current", current);
-    chip.setAttribute("aria-pressed", current ? "true" : "false");
-    chip.disabled = !state.hasWorkspace;
-  }
-  for (const node of document.querySelectorAll<HTMLElement>("[data-tone]")) {
-    const key = node.dataset.tone as keyof PanelState["tones"];
-    node.style.backgroundColor = state.tones[key] ?? "transparent";
-    node.classList.toggle("off", state.flags[key] === false || state.highContrast);
-  }
-  vscode.setState({ lastColor: state.color });
-}
-
-function sendColor(value: string): void {
-  if (!validHex(value)) {
-    return;
-  }
-  vscode.postMessage({ type: "setColor", color: normalizeHex(value) });
-}
-
-function sendLabel(): void {
-  vscode.postMessage({ type: "setLabel", label: label.value });
-}
-
-function setIconMenuOpen(open: boolean): void {
-  iconMenu.hidden = !open;
-  pickIcon.setAttribute("aria-expanded", open ? "true" : "false");
-  if (open) {
-    (
-      iconMenu.querySelector<HTMLElement>('[aria-selected="true"]') ??
-      iconMenu.querySelector<HTMLElement>(".icon-option")
-    )?.focus();
-  }
-}
-
-function sendFromSliders(): void {
-  setSliderOutputs();
-  const next = colorFromSliders();
-  picker.value = next;
-  hex.value = next;
-  setHexError(false);
-  window.clearTimeout(colorTimer);
-  colorTimer = window.setTimeout(() => sendColor(next), 120);
-}
-
-for (const option of iconMenu.querySelectorAll<HTMLButtonElement>(".icon-option")) {
-  renderIcon(option, option.dataset.icon ?? "folder");
-}
-
-for (const chip of document.querySelectorAll<HTMLButtonElement>(".palette-chip")) {
-  chip.style.setProperty("--chip-color", chip.dataset.color ?? "#333333");
-}
-
-picker.addEventListener("input", () => {
-  hex.value = picker.value;
-  setHexError(false);
-  setBaseFromHex(picker.value);
-  window.clearTimeout(colorTimer);
-  colorTimer = window.setTimeout(() => sendColor(picker.value), 120);
-});
-
-hex.addEventListener("input", () => {
-  const value = hex.value.trim();
-  const valid = validHex(value);
-  setHexError(value.length > 0 && !valid);
-  if (valid) {
-    setBaseFromHex(value);
-    window.clearTimeout(colorTimer);
-    colorTimer = window.setTimeout(() => sendColor(value), 120);
-  }
-});
-
-hex.addEventListener("change", () => {
-  if (!validHex(hex.value)) {
-    setHexError(true);
-    return;
-  }
-  sendColor(hex.value);
-});
-
-hex.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    if (validHex(hex.value)) {
-      sendColor(hex.value);
-    } else {
-      setHexError(true);
-    }
-  }
-});
-
-copyHex.addEventListener("click", () => {
-  if (validHex(hex.value)) {
-    vscode.postMessage({ type: "copyHex", color: normalizeHex(hex.value) });
+  // Ignore older echoes while dragging. Keep the original HSL values on acknowledgement
+  // so consecutive contrast changes always use the same starting point.
+  if (!available || pending === state.color) pending = undefined;
+  if (!pending && color !== state.color) {
+    setBase(state.color);
+    renderColor(state.applied);
   } else {
-    setHexError(true);
+    renderBars(state.applied || !!pending);
   }
-});
-
-label.addEventListener("input", () => {
-  window.clearTimeout(labelTimer);
-  labelTimer = window.setTimeout(sendLabel, 180);
-});
-label.addEventListener("change", sendLabel);
-
-showLabel.addEventListener("change", () => {
-  applyStatusPreview(showLabel.checked, showIcon.checked);
-  vscode.postMessage({ type: "setShowStatusBarLabel", enabled: showLabel.checked });
-});
-showIcon.addEventListener("change", () => {
-  applyStatusPreview(showLabel.checked, showIcon.checked);
-  vscode.postMessage({ type: "setShowStatusBarIcon", enabled: showIcon.checked });
-});
-statusBarClick.addEventListener("change", () => {
-  vscode.postMessage({
-    type: "setStatusBarClick",
-    target: statusBarClick.value === "full" ? "full" : "quick",
-  });
-});
-stepped.addEventListener("change", () => {
-  vscode.postMessage({ type: "setStepped", enabled: stepped.checked });
-});
-autoApply.addEventListener("change", () => {
-  vscode.postMessage({ type: "setAutoApply", enabled: autoApply.checked });
-});
-separateBars.addEventListener("change", () => {
-  vscode.postMessage({ type: "setSeparateBars", enabled: separateBars.checked });
-});
-
-pickIcon.addEventListener("click", (event) => {
-  event.stopPropagation();
-  if (!pickIcon.disabled) {
-    setIconMenuOpen(iconMenu.hidden === true);
-  }
-});
-
-iconMenu.addEventListener("click", (event) => {
-  event.stopPropagation();
-  const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-icon]") : null;
-  const id = target?.dataset.icon;
-  if (!id) {
-    return;
-  }
-  showIcon.checked = true;
-  setIconPreview(id, true);
-  applyStatusPreview(showLabel.checked, true);
-  setIconMenuOpen(false);
-  vscode.postMessage({ type: "setIcon", icon: id });
-});
-
-iconMenu.addEventListener("keydown", (event) => {
-  const options = [...iconMenu.querySelectorAll<HTMLButtonElement>(".icon-option")];
-  const current = options.indexOf(document.activeElement as HTMLButtonElement);
-  const columns = 8;
-  let next = current;
-  if (event.key === "ArrowRight") next = current + 1;
-  if (event.key === "ArrowLeft") next = current - 1;
-  if (event.key === "ArrowDown") next = current + columns;
-  if (event.key === "ArrowUp") next = current - columns;
-  if (event.key === "Home") next = 0;
-  if (event.key === "End") next = options.length - 1;
-  if (event.key === "Escape") {
-    setIconMenuOpen(false);
-    pickIcon.focus();
-    return;
-  }
-  if (next !== current) {
-    event.preventDefault();
-    options[(next + options.length) % options.length]?.focus();
-  }
-});
-
-document.addEventListener("click", () => setIconMenuOpen(false));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    setIconMenuOpen(false);
-  }
-});
-
-for (const input of document.querySelectorAll<HTMLInputElement>("[data-flag]")) {
-  input.addEventListener("change", () => {
-    const element = input.dataset.flag;
-    if (element === "titleBar" || element === "activityBar" || element === "statusBar" || element === "commandCenter") {
-      vscode.postMessage({ type: "setFlag", element, enabled: input.checked });
-    }
-  });
 }
 
-for (const button of document.querySelectorAll<HTMLButtonElement>("[data-action]")) {
-  button.addEventListener("click", () => {
-    const action = button.dataset.action;
-    if (
-      action === "applyFromFolder" ||
-      action === "surprise" ||
-      action === "reset" ||
-      action === "resetSettings" ||
-      action === "setDefaults"
-    ) {
-      vscode.postMessage({ type: action });
-    }
-  });
-}
-
-for (const button of document.querySelectorAll<HTMLButtonElement>(".palette-chip")) {
-  button.addEventListener("click", () => {
-    const color = button.dataset.color;
-    if (color) {
-      setHexError(false);
-      setBaseFromHex(color);
-      sendColor(color);
-    }
-  });
-}
-
-element<HTMLAnchorElement>("supportLink").addEventListener("click", (event) => {
-  event.preventDefault();
-  vscode.postMessage({
-    type: "openUrl",
-    url: SUPPORT_URL,
-  });
-});
-
-hue.addEventListener("input", () => {
-  baseHsl.h = Number(hue.value);
+function setBase(value: string): void {
+  color = value;
+  hsl = hexToHsl(value)!;
+  saturation.value = String(Math.round(hsl.s));
   contrast.value = "50";
-  sendFromSliders();
+}
+
+function drawField(): void {
+  const key = `${hsl.s}:${contrast.value}`;
+  if (key === fieldKey) return;
+  fieldKey = key;
+  const ctx = canvas.getContext("2d")!;
+  for (let y = 0; y < canvas.height; y += 3) {
+    const tone = applyHslContrast(0, hsl.s, 68 - 56 * y / canvas.height, contrast.valueAsNumber);
+    for (let x = 0; x < canvas.width; x += 2) {
+      ctx.fillStyle = hslToHex(x, tone.s, tone.l);
+      ctx.fillRect(x, y, 2, 3);
+    }
+  }
+}
+
+function setError(invalid: boolean): void {
+  hex.ariaInvalid = String(invalid);
+  element("hexError").hidden = !invalid;
+}
+
+function renderColor(painted: boolean): void {
+  renderBars(painted);
+  setError(false);
+  hex.value = color;
+  for (const slider of [saturation, contrast]) {
+    slider.previousElementSibling!.textContent = slider.value;
+  }
+  drawField();
+  dot.style.setProperty("left", `${hsl.h / 3.6}%`);
+  dot.style.setProperty("top", `clamp(0px, ${(68 - hsl.l) / 56 * 100}%, 100%)`);
+  dot.style.setProperty("background-color", color);
+  dot.ariaValueNow = String(Math.round(hsl.h));
+  dot.ariaValueText = `Hue ${Math.round(hsl.h)}, brightness ${Math.round(hsl.l)}`;
+}
+
+function sendColor(): void {
+  window.clearTimeout(timer);
+  timer = undefined;
+  pending = color;
+  vscode.postMessage({ type: "setColor", color });
+}
+
+function adjustColor(): void {
+  const tone = applyHslContrast(hsl.h, hsl.s, hsl.l, contrast.valueAsNumber);
+  color = hslToHex(tone.h, tone.s, tone.l);
+  renderColor(true);
+  pending = color;
+  window.clearTimeout(timer);
+  timer = window.setTimeout(sendColor, 100);
+}
+
+function move(event: PointerEvent): void {
+  if (!field.hasPointerCapture(event.pointerId)) return;
+  const rect = field.getBoundingClientRect();
+  hsl.h = Math.max(0, Math.min(360, (event.clientX - rect.left) / rect.width * 360));
+  hsl.l = Math.max(12, Math.min(68, 68 - (event.clientY - rect.top) / rect.height * 56));
+  adjustColor();
+}
+
+field.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  event.preventDefault();
+  dot.focus({ preventScroll: true });
+  field.setPointerCapture(event.pointerId);
+  move(event);
+});
+field.addEventListener("pointermove", move);
+field.addEventListener("lostpointercapture", () => {
+  if (timer !== undefined) sendColor();
+});
+dot.addEventListener("keydown", (event) => {
+  const step = event.shiftKey ? 10 : 1;
+  switch (event.key) {
+    case "ArrowLeft": hsl.h = (hsl.h + 360 - step) % 360; break;
+    case "ArrowRight": hsl.h = (hsl.h + step) % 360; break;
+    case "ArrowUp": hsl.l = Math.min(100, hsl.l + step); break;
+    case "ArrowDown": hsl.l = Math.max(0, hsl.l - step); break;
+    default: return;
+  }
+  event.preventDefault();
+  adjustColor();
 });
 saturation.addEventListener("input", () => {
-  baseHsl.s = Number(saturation.value);
-  contrast.value = "50";
-  sendFromSliders();
+  hsl.s = saturation.valueAsNumber;
+  adjustColor();
 });
-brightness.addEventListener("input", () => {
-  baseHsl.l = Number(brightness.value);
-  contrast.value = "50";
-  sendFromSliders();
+contrast.addEventListener("input", adjustColor);
+
+function choose(value: string): void {
+  setBase(value);
+  renderColor(true);
+  sendColor();
+}
+
+for (const chip of chips) {
+  const value = chip.dataset.color!;
+  chip.style.setProperty("background-color", value);
+  chip.style.setProperty("color", contrastForeground(value));
+  chip.addEventListener("click", () => choose(value));
+}
+hex.addEventListener("input", () => setError(!normalizeHex(hex.value)));
+hex.addEventListener("change", () => {
+  const value = normalizeHex(hex.value);
+  if (value) choose(value);
+  else setError(true);
 });
-contrast.addEventListener("input", sendFromSliders);
+element("copyHex").addEventListener("click", () => {
+  const value = normalizeHex(hex.value);
+  if (value) vscode.postMessage({ type: "copyHex", color: value });
+  else setError(true);
+});
+
+for (const button of bars) {
+  button.addEventListener("click", () => {
+    const key = button.dataset.flag as keyof PanelState["flags"];
+    state.flags[key] = !state.flags[key];
+    renderBars(state.applied);
+    vscode.postMessage({ type: "setFlag", element: key, enabled: state.flags[key] });
+  });
+}
+for (const input of [hex, label]) {
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") input.blur();
+    if (event.key === "Escape") {
+      input.value = input === hex ? color : state.projectName;
+      if (input === hex) setError(false);
+    }
+  });
+}
+label.addEventListener("change", () => vscode.postMessage({ type: "setLabel", label: label.value }));
+showLabel.addEventListener("click", () => {
+  vscode.postMessage({ type: "setShowStatusBarLabel", enabled: !state.showStatusBarLabel });
+});
+target.addEventListener("change", () => {
+  vscode.postMessage({ type: "setStatusBarClick", target: target.value === "full" ? "full" : "quick" });
+});
+
+function toggleIcons(open: boolean): void {
+  iconMenu.hidden = !open;
+  pickIcon.ariaExpanded = String(open);
+  if (open) options.find((button) => button.ariaSelected === "true")?.focus();
+}
+pickIcon.addEventListener("click", () => toggleIcons(!!iconMenu.hidden));
+for (const option of options) {
+  option.addEventListener("click", () => {
+    const icon = option.dataset.icon;
+    vscode.postMessage(icon ? { type: "setIcon", icon } : { type: "setShowStatusBarIcon", enabled: false });
+    toggleIcons(false);
+    pickIcon.focus();
+  });
+}
+iconMenu.addEventListener("keydown", (event) => {
+  const index = options.indexOf(document.activeElement as HTMLButtonElement);
+  const columns = getComputedStyle(iconMenu).gridTemplateColumns.split(" ").length;
+  let next = index;
+  switch (event.key) {
+    case "ArrowRight": next++; break;
+    case "ArrowLeft": next--; break;
+    case "ArrowDown": next += columns; break;
+    case "ArrowUp": next -= columns; break;
+    case "Home": next = 0; break;
+    case "End": next = options.length - 1; break;
+    case "Escape": toggleIcons(false); pickIcon.focus(); break;
+    default: return;
+  }
+  event.preventDefault();
+  if (next !== index) options[(next + options.length) % options.length].focus();
+});
+function dismissIcons(event: Event): void {
+  const node = event.target as Node;
+  if (!iconMenu.hidden && !iconMenu.contains(node) && !pickIcon.contains(node)) toggleIcons(false);
+}
+document.addEventListener("pointerdown", dismissIcons);
+document.addEventListener("focusin", dismissIcons);
+
+for (const [id, type] of [
+  ["autoApply", "setAutoApply"], ["stepped", "setStepped"], ["separateBars", "setSeparateBars"],
+] as const) {
+  const button = element(id);
+  button.addEventListener("click", () => vscode.postMessage({ type, enabled: button.ariaChecked !== "true" }));
+}
+for (const type of ["applyFromFolder", "surprise", "reset", "resetSettings", "setDefaults"] as const) {
+  element(type).addEventListener("click", () => {
+    window.clearTimeout(timer);
+    timer = undefined;
+    pending = undefined;
+    hex.value = color;
+    setError(false);
+    vscode.postMessage({ type });
+  });
+}
+element("supportLink").addEventListener("click", (event) => {
+  event.preventDefault();
+  vscode.postMessage({ type: "openUrl", url: SUPPORT_URL });
+});
 
 window.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (isPanelStateMessage(event.data)) {
-    applyState(event.data.state);
+    applyState(event.data.state, event.data.folderColor);
   }
 });
 
-function isPanelStateMessage(value: unknown): value is { type: "state"; state: PanelState } {
+function isPanelStateMessage(value: unknown): value is { type: "state"; state: PanelState; folderColor?: string } {
   if (!isRecord(value) || value.type !== "state" || !isRecord(value.state)) {
     return false;
   }
@@ -515,7 +326,8 @@ function isPanelStateMessage(value: unknown): value is { type: "state"; state: P
     typeof state.projectName === "string" &&
     typeof state.derivedName === "string" &&
     typeof state.color === "string" &&
-    validHex(state.color) &&
+    !!normalizeHex(state.color) &&
+    (value.folderColor === undefined || (typeof value.folderColor === "string" && !!normalizeHex(value.folderColor))) &&
     typeof state.stepped === "boolean" &&
     typeof state.applied === "boolean" &&
     typeof state.hasWorkspace === "boolean" &&
