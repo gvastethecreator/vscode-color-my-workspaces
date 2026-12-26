@@ -4,6 +4,7 @@ import type { ChromeElement } from "./managedKeys.ts";
 import { folderColor } from "./quickActions.ts";
 import { statusIconMarkup } from "./statusIconSvg.ts";
 import { STATUS_ICONS } from "./icons.ts";
+import { logError } from "./log.ts";
 import { PALETTE } from "./palette.ts";
 import { parsePanelMessage, SUPPORT_URL, type PanelMessage } from "./panelMessages.ts";
 import { escapeHtml, type PanelState } from "./panelState.ts";
@@ -39,8 +40,9 @@ export function openColorPanel(
     if (!message) {
       return;
     }
-    void onMessage(message).catch(() => {
-      void vscode.window.showErrorMessage("Color My Workspaces could not complete that panel action.");
+    void onMessage(message).catch((error) => {
+      logError(`panel ${message.type}`, error);
+      void vscode.window.showErrorMessage("Color My Workspaces could not complete that panel action. See the Color My Workspaces output for details.");
     });
   });
   current.onDidDispose(() => {

@@ -2,6 +2,8 @@
 
 Extension id: `gvastethecreator.color-my-workspaces`.
 
+Publish only through the **Release** workflow from a commit on `main`. A VSIX uploaded from uncommitted or unpushed sources leaves the registry ahead of the repository, as happened with 0.1.2.
+
 Publishing is an operator action. Building or verifying a VSIX does not authorize tagging, pushing, publishing, deprecating, or unpublishing.
 
 The **Release** workflow starts from **Actions → Release → Run workflow**. Default input `artifact-only` does not publish. A tag push does not publish.
@@ -41,20 +43,30 @@ Remove-Item Env:VSCODE_TEST_VERSION
 
 1. Run **Release** with `artifact-only` from `main`.
 2. Confirm the uploaded VSIX hash.
-3. After approval, run one of `github-release`, `vscode-marketplace`, or `open-vsx`.
+3. After approval, run `github-release` first to tag the commit, then `vscode-marketplace` and `open-vsx`.
 4. Run one registry at a time.
 
 Environments, limited to `main`:
 
-- `github-release` uses `GITHUB_TOKEN`.
-- `vscode-marketplace` uses `VSCE_PAT`.
-- `open-vsx` uses `OVSX_PAT`.
+| Environment | Registry input | Preferred credential | Fallback secret |
+| --- | --- | --- | --- |
+| `github-release` | `github-release` | `GITHUB_TOKEN` | none |
+| `vscode-marketplace` | `vscode-marketplace` | Trusted Publishing (OIDC) | `VSCE_PAT` |
+| `open-vsx` | `open-vsx` | Trusted publishing (OIDC) | `OVSX_PAT` |
 
-Do not store those tokens until the owner asks to publish. A registry failure must not republish to the other registry.
+A non-empty fallback secret takes precedence over OIDC. Delete the secret after trusted publishing works. A registry failure must not republish to the other registry.
+
+### One-time registry setup
+
+VS Code Marketplace ([publisher management](https://marketplace.visualstudio.com/manage) → `gvastethecreator` → Trusted Publishing): repository owner `gvastethecreator`, repository `vscode-color-my-workspaces`, workflow `release.yml`, environment `vscode-marketplace`.
+
+Azure DevOps global PATs, which `VSCE_PAT` uses, [stop working on January 27, 2027](https://devblogs.microsoft.com/devops/retirement-of-global-personal-access-tokens-in-azure-devops/).
+
+Open VSX ([Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers)): same owner, repository, and workflow, environment `open-vsx`. Registration needs [ownership of the namespace](https://github.com/eclipse-openvsx/openvsx/wiki/Namespace-Access), not only publish access. Until then, store an access token as the `OVSX_PAT` secret of the `open-vsx` environment.
 
 `pnpm run check:release -- --release` runs only when the input is not `artifact-only`. That mode requires a dated changelog entry.
 
-## Manual fallback
+## Local package inspection
 
 Package without a token:
 
@@ -63,29 +75,22 @@ pnpm run vsix
 pnpm run inspect:vsix
 ```
 
-Marketplace: upload the exact verified VSIX at [Marketplace management](https://marketplace.visualstudio.com/manage).
-
-Open VSX:
-
-```powershell
-pnpm exec ovsx publish .\color-my-workspaces-<version>.vsix -p $env:OVSX_PAT
-```
-
-Never place a PAT in a command committed to Git, an issue, a log, or documentation.
+Keep tokens out of commands, issues, logs and documentation.
 
 ## Post-publish verification
 
 From each registry:
 
-1. confirm version, README, icon, license, and repository links;
-2. install into a clean profile;
-3. open a fixture workspace and confirm activation does not write;
-4. apply a folder color;
-5. simulate an external managed-key change;
-6. Clear and verify baseline/external/unmanaged values;
-7. upgrade a 0.0.x fixture and verify color migration;
-8. record Windows stable plus required platform/remote evidence;
-9. retain the verified VSIX and checksum.
+1. Confirm version, README, icon, license and repository links.
+2. Install into a clean profile.
+3. Open a fresh fixture workspace and confirm activation applies the derived color by default.
+4. Apply a folder color.
+5. Simulate an external change to a managed key.
+6. Clear the color and verify restored, external and unmanaged values.
+7. Upgrade a 0.0.x fixture and verify color migration.
+8. Upgrade a 0.1.2 profile and apply an existing favorite.
+9. Record Windows stable and required platform and remote evidence.
+10. Retain the verified VSIX and checksum.
 
 ## Rollback
 

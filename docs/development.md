@@ -1,6 +1,6 @@
 # Development
 
-Use pnpm 12.1. Do not switch package managers.
+Use the pnpm version pinned in `packageManager`.
 
 ## Commands
 
@@ -17,11 +17,12 @@ Use pnpm 12.1. Do not switch package managers.
 | `pnpm run vsix` | Production VSIX |
 | `pnpm run inspect:vsix` | Required/forbidden archive entries and manifest consistency |
 | `pnpm run test:vsix` | Package, inspect, install into isolated directories, activate, and apply |
+| `pnpm audit --prod --audit-level high` | Production dependency audit |
 | `pnpm run check:release` | Manifest, changelog, README, compatibility, security, command, and setting consistency |
 
 ## Architecture
 
-`extension.ts` only composes the Status Bar and workspace controller, registers commands, and forwards lifecycle events.
+`extension.ts` initializes the local log, composes the status bar and workspace controller, registers commands and forwards lifecycle events. If the initial state load fails, commands stay registered and the next use can retry. Pass only fixed operation names to `logError`. The error itself may contain private paths and must never be printed.
 
 Pure modules:
 
@@ -41,6 +42,8 @@ VS Code boundaries:
 - `statusController.ts`;
 - `panel.ts`;
 - `quickActions.ts`.
+
+Favorites store up to 24 names and colors per profile. The writer acquires an exclusive lock, checks for stale selections and replaces the file atomically. Locks expire after 60 seconds. Reset and factory defaults collect the scope and confirmation before entering the write queue. The queued action rechecks the workspace before changing settings.
 
 The browser bundle starts at `panelClient.ts`; it cannot import `vscode`.
 
@@ -65,13 +68,13 @@ Use `stable` or `insiders` for the other release lanes. The test profile lives u
 
 The integration suite proves:
 
-- activation without configuration mutation;
-- public command registration;
-- explicit application and baseline capture;
-- external-value preservation;
-- Clear restoration;
-- Reset restoration/settings removal;
-- repeated panel open/dispose.
+- Automatic application of the derived color on first activation.
+- Registration of every manifest command, including both favorites commands.
+- Explicit application and baseline capture.
+- Preservation of external values.
+- Restoration of captured values on Clear.
+- Scope selection and identity preservation during reset and factory defaults.
+- Repeated opening and disposal of the panel.
 
 ## Panel security
 

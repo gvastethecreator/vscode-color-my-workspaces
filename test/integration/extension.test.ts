@@ -5,6 +5,9 @@ declare function suite(name: string, callback: () => void): void;
 declare function test(name: string, callback: () => void | Promise<void>): void;
 
 const EXTENSION_ID = "gvastethecreator.color-my-workspaces";
+// Wall-clock ceilings catch hangs, not regressions: both timings include settings writes, which
+// vary several-fold on shared CI runners (macOS activation has ranged from 0.4 s to 3.5 s).
+const HANG_CEILING_MILLISECONDS = 10_000;
 
 suite("Color My Workspaces extension host", () => {
   test("automatically applies a derived color on first activation", async () => {
@@ -14,7 +17,7 @@ suite("Color My Workspaces extension host", () => {
     await extension.activate();
     const activationMilliseconds = performance.now() - activationStarted;
     console.log(`[performance] activation=${activationMilliseconds.toFixed(2)}ms`);
-    assert.ok(activationMilliseconds < 2_000);
+    assert.ok(activationMilliseconds < HANG_CEILING_MILLISECONDS, `activation took ${activationMilliseconds}ms`);
 
     const colors = vscode.workspace
       .getConfiguration("workbench")
@@ -29,17 +32,9 @@ suite("Color My Workspaces extension host", () => {
 
   test("registers every public command", async () => {
     const commands = await vscode.commands.getCommands(true);
-    for (const command of [
-      "workspaceColor.applyFromFolder",
-      "workspaceColor.pick",
-      "workspaceColor.quickActions",
-      "workspaceColor.openPanel",
-      "workspaceColor.surprise",
-      "workspaceColor.reset",
-      "workspaceColor.resetSettings",
-      "workspaceColor.setDefaults",
-      "workspaceColor.reapply",
-    ]) {
+    const contributed: { command: string }[] =
+      vscode.extensions.getExtension(EXTENSION_ID)!.packageJSON.contributes.commands;
+    for (const { command } of contributed) {
       assert.ok(commands.includes(command), command);
     }
   });
@@ -141,7 +136,7 @@ suite("Color My Workspaces extension host", () => {
     }
     const panelMilliseconds = performance.now() - started;
     console.log(`[performance] panel-open-dispose-3x=${panelMilliseconds.toFixed(2)}ms`);
-    assert.ok(panelMilliseconds < 3_000);
+    assert.ok(panelMilliseconds < HANG_CEILING_MILLISECONDS, `panel cycles took ${panelMilliseconds}ms`);
   });
 });
 

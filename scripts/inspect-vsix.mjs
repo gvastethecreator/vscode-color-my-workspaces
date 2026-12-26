@@ -1,10 +1,10 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { inflateRawSync } from "node:zlib";
 
-const archivePath = process.argv[2] ? path.resolve(process.argv[2]) : await newestVsix();
-const archive = await readFile(archivePath);
 const sourceManifest = JSON.parse(await readFile("package.json", "utf8"));
+const archivePath = path.resolve(process.argv[2] ?? `${sourceManifest.name}-${sourceManifest.version}.vsix`);
+const archive = await readFile(archivePath);
 const entries = readCentralDirectory(archive);
 const normalizedNames = new Set(entries.map((entry) => entry.name.toLowerCase()));
 
@@ -26,14 +26,10 @@ for (const file of required) {
   }
 }
 
-if (normalizedNames.has("extension/context.md")) {
-  throw new Error("VSIX contains repository-only context.md");
-}
-
 const forbidden = entries
   .map((entry) => entry.name)
   .filter((name) =>
-    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.vscode-test)(\/|$)|\/media\/source\/|\.code-workspace$|\.(ts|map)$/.test(
+    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.vscode-test)(\/|$)|\/media\/source\/|\.code-workspace$|\/context\.md$|\.(ts|map)$/i.test(
       name,
     ),
   );
@@ -61,18 +57,6 @@ for (const name of ["extension/media/preview.png", "extension/media/preview-sett
 console.log(
   `Verified ${path.basename(archivePath)}: ${entries.length} entries, ${archive.length} bytes, runtime and panel assets present.`,
 );
-
-async function newestVsix() {
-  const candidates = (await readdir(process.cwd()))
-    .filter((name) => name.endsWith(".vsix"))
-    .map(async (name) => ({ name, info: await stat(name) }));
-  const resolved = await Promise.all(candidates);
-  resolved.sort((left, right) => right.info.mtimeMs - left.info.mtimeMs);
-  if (!resolved[0]) {
-    throw new Error("No VSIX found. Run pnpm vsix first.");
-  }
-  return path.resolve(resolved[0].name);
-}
 
 function readCentralDirectory(buffer) {
   const endSignature = 0x06054b50;
