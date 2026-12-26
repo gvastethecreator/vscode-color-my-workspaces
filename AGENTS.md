@@ -10,7 +10,7 @@ VS Code / Cursor extension (`gvastethecreator.color-my-workspaces`). pnpm. TypeS
 - Compile: `pnpm run compile`
 - Watch: `pnpm run watch`
 - Production bundle: `pnpm run package`
-- Icon and listing images from the SVG and VS Code captures: `pnpm run icons`
+- Listing images and social cards from `media/source/`: `pnpm run media`
 - VSIX: `pnpm run vsix`
 
 F5 (`Run Extension`) compiles, then opens `test-workspace/` so chrome colors do not land in this repo.

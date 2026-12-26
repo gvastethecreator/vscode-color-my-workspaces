@@ -64,7 +64,7 @@
       "label": "🎨 Render media",
       "type": "shell",
       "command": "pnpm",
-      "args": ["run", "icons"],
+      "args": ["run", "media"],
       "problemMatcher": []
     },
     {

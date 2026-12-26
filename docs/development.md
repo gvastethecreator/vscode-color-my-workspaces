@@ -12,6 +12,7 @@ Use Node.js 26 and the pnpm version pinned in `packageManager`. Keep `@types/vsc
 | `pnpm run compile` | Development extension and panel bundles |
 | `pnpm run package` | Minified production bundles |
 | `pnpm run check:performance` | Pure hot-path and bundle budgets |
+| `pnpm run media` | Regenerate still and animated covers, previews and social cards |
 | `pnpm run check:media` | Dimensions, alpha, GIF loop and size, and deterministic rerender |
 | `pnpm run test:integration` | Extension Host activation/configuration/panel tests |
 | `pnpm run vsix` | Production VSIX |
@@ -102,8 +103,9 @@ Modern UI omits title/activity/status borders. High-contrast themes supply an em
 ## Generated artifacts
 
 - `dist/`, `dist-test/`, `.vscode-test/`, and `*.vsix` are ignored.
-- `media/source/color-my-workspaces.svg` holds the icon geometry and five color combinations. The original nine-folder artwork remains in `media/source/color-my-workspaces-approved.png`.
-- Run `pnpm run icons` to regenerate the icon PNGs, still and animated covers, previews and social card. Pass `menta`, `solar`, `sandia`, `cereza` or `voltio` to switch the icon across all images. The SVG keeps the selection.
+- `media/icon.png` (256 × 256) and `media/icon-512.png` (512 × 512) are the final pre-rendered nine-window PNGs. Do not regenerate them from scripts.
+- `media/source/` keeps the pre-rendered icon masters (`icon-1024.png`, `icon-128.png`, `icon-64.png`, `icon-32.png`, `icon-chico-16.png`) and the Sunset VS Code captures.
+- Run `pnpm run media` to regenerate the still and animated covers, previews, and English/Spanish social cards (`media/social-preview.png` and `media/social-preview-es.png`, 1200 × 630). It never overwrites `media/icon.png` or `media/icon-512.png`.
 - The windows always start with the custom Sunset colors. The GIF uses the captured title, activity and status bars in `media/source/sunset/windows.png` and swatches from `src/palette.ts`. If you recapture the windows, check the frame positions and run `pnpm run check:media`.
 - The VSIX excludes source, tests, scripts, docs, source maps, scratch data, and high-resolution/source media.
 
