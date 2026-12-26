@@ -61,11 +61,10 @@
       "problemMatcher": ["$tsc"]
     },
     {
-      "label": "🎨 Icons",
+      "label": "🎨 Render media",
       "type": "shell",
       "command": "pnpm",
       "args": ["run", "icons"],
-      "group": "none",
       "problemMatcher": []
     },
     {
@@ -73,7 +72,14 @@
       "type": "shell",
       "command": "pnpm",
       "args": ["run", "check:media"],
-      "group": "none",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test VSIX",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["run", "test:vsix"],
+      "group": "test",
       "problemMatcher": []
     }
   ]

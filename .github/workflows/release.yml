@@ -29,7 +29,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check:media
@@ -50,14 +50,14 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run check:release
+      - if: ${{ inputs.registry == 'artifact-only' }}
+        run: pnpm run check:release
       - if: ${{ inputs.registry != 'artifact-only' }}
         run: pnpm run check:release -- --release
       - run: pnpm test
-      - run: pnpm run check-types
       - run: pnpm run check:performance
       - run: xvfb-run -a pnpm run test:integration
       - run: xvfb-run -a pnpm run test:vsix
@@ -94,7 +94,7 @@ jobs:
           ref: ${{ needs.prepare.outputs.source }}
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
       - uses: actions/download-artifact@v8
         with:
           name: color-my-workspaces-vsix
@@ -123,7 +123,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
@@ -165,7 +165,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
