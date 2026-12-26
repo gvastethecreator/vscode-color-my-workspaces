@@ -7,7 +7,7 @@ All notable changes to Color My Workspaces are documented in this file.
 - Click a bar in the settings preview to turn its color on or off. Pick a shade on the spectrum, enter a hex value, or change the workspace name and icon in the same panel.
 - Open the workspace name in the status bar to see the folder color and all 18 swatches before the other actions. The current choice is marked. Saving a favorite now confirms “Saved as a favorite”.
 - The panel adapts to narrow columns, light and high-contrast themes, keyboard input and reduced motion.
-- A new icon stacks three colorful windows into a C. The cover and previews show the same colors in VS Code.
+- Three stacked windows form the new icon. The animated cover shows how different colors distinguish projects in VS Code.
 - Restored the 0.1.2 fixes in the source repository. Existing favorites keep their names and colors. The local output channel now reports the failed operation and a recognized error code or category without recording paths, messages or stack traces.
 - The release workflow supports trusted publishing (OIDC) for Marketplace and Open VSX. A configured `VSCE_PAT` or `OVSX_PAT` takes precedence for its registry.
 - Extension Host tests check every contributed command and allow for slower settings writes. The VSIX checks select the version in `package.json`.

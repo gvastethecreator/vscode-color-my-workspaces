@@ -35,6 +35,7 @@ for (const setting of Object.keys(manifest.contributes.configuration.properties)
 for (const file of [
   manifest.icon,
   "media/cover.png",
+  "media/cover.gif",
   "media/preview.png",
   "media/preview-settings.png",
   "LICENSE",

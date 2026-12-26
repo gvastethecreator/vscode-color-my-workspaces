@@ -1,4 +1,6 @@
-![Color My Workspaces — the three-window icon beside the API, docs and website in their own VS Code colors](media/cover.png)
+![Color My Workspaces — the API, docs and website windows cycle through different colors in VS Code](media/cover.gif)
+
+[View the still image](media/cover.png)
 
 ## Open a folder and it is painted
 

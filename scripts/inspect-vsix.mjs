@@ -15,6 +15,7 @@ const required = [
   "extension/dist/panel.css",
   "extension/media/icon.png",
   "extension/media/cover.png",
+  "extension/media/cover.gif",
   "extension/media/preview.png",
   "extension/media/preview-settings.png",
   "extension/readme.md",

@@ -17,6 +17,8 @@ await mkdir(".scratch", { recursive: true });
 const stage = await mkdtemp(".scratch/media-");
 try {
   await cp("media/source", `${stage}/media/source`, { recursive: true });
+  await mkdir(`${stage}/src`);
+  await copyFile("src/palette.ts", `${stage}/src/palette.ts`);
   await mkdir(`${stage}/scripts`);
   await copyFile("scripts/render-icons.mjs", `${stage}/scripts/render-icons.mjs`);
   execFileSync(process.execPath, ["scripts/render-icons.mjs"], { cwd: stage });
@@ -37,8 +39,13 @@ try {
     const rendered = await readFile(`${stage}/${file}`);
     assert.ok(bytes.equals(rendered), `${file} is stale or its rendering is not deterministic`);
   }
+  const gif = await readFile("media/cover.gif");
+  const motion = await sharp(gif, { animated: true }).metadata();
+  assert.ok(motion.format === "gif" && motion.pages > 1 && motion.loop === 0, "Cover must loop.");
+  assert.ok(gif.length < 2_000_000, "Animated cover must stay under 2 MB.");
+  assert.ok(gif.equals(await readFile(`${stage}/media/cover.gif`)), "Animated cover is stale.");
 } finally {
   await rm(stage, { recursive: true, force: true });
 }
 
-console.log(`Verified ${outputs.length} deterministic media files.`);
+console.log(`Verified ${outputs.length} deterministic PNGs and the animated cover.`);

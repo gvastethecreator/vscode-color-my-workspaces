@@ -1,6 +1,6 @@
 # Development
 
-Use the pnpm version pinned in `packageManager`.
+Use Node.js 26 and the pnpm version pinned in `packageManager`. Keep `@types/vscode` aligned with the minimum supported VS Code version.
 
 ## Commands
 
@@ -12,7 +12,7 @@ Use the pnpm version pinned in `packageManager`.
 | `pnpm run compile` | Development extension and panel bundles |
 | `pnpm run package` | Minified production bundles |
 | `pnpm run check:performance` | Pure hot-path and bundle budgets |
-| `pnpm run check:media` | Dimensions, alpha, and deterministic rerender |
+| `pnpm run check:media` | Dimensions, alpha, GIF loop and size, and deterministic rerender |
 | `pnpm run test:integration` | Extension Host activation/configuration/panel tests |
 | `pnpm run vsix` | Production VSIX |
 | `pnpm run inspect:vsix` | Required/forbidden archive entries and manifest consistency |
@@ -102,9 +102,9 @@ Modern UI omits title/activity/status borders. High-contrast themes supply an em
 ## Generated artifacts
 
 - `dist/`, `dist-test/`, `.vscode-test/`, and `*.vsix` are ignored.
-- `media/source/color-my-workspaces.svg` defines the icon and its three palettes. Keep the original nine-folder artwork in `media/source/color-my-workspaces-approved.png` for reference.
-- Run `pnpm run icons` to regenerate both icon sizes, the README cover, both previews and the social image. Pass `sunset`, `reef` or `pop` to switch all of them in one step, for example `pnpm run icons reef`. The SVG keeps that selection.
-- Each palette folder contains a stack of three real VS Code captures and a settings capture. The projects use custom colors with **A tone for each bar** off. The quick pick is shared. These assets do not change the extension's 18 swatches.
+- `media/source/color-my-workspaces.svg` holds the icon geometry and five color combinations. The original nine-folder artwork remains in `media/source/color-my-workspaces-approved.png`.
+- Run `pnpm run icons` to regenerate the icon PNGs, still and animated covers, previews and social card. Pass `menta`, `solar`, `sandia`, `cereza` or `voltio` to switch the icon across all images. The SVG keeps the selection.
+- The windows always start with the custom Sunset colors. The GIF uses the captured title, activity and status bars in `media/source/sunset/windows.png` and swatches from `src/palette.ts`. If you recapture the windows, check the frame positions and run `pnpm run check:media`.
 - The VSIX excludes source, tests, scripts, docs, source maps, scratch data, and high-resolution/source media.
 
 ## Extension commands

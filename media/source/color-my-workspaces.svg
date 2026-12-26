@@ -1,52 +1,84 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="512" height="512" viewBox="0 0 128 128" role="img" aria-label="Color My Workspaces">
   <defs>
-    <linearGradient id="sunset-site" x2="90%" y2="60%">
-      <stop stop-color="#ffe136"/>
-      <stop offset=".55" stop-color="#ffb413"/>
-      <stop offset="1" stop-color="#ff7108"/>
+    <linearGradient id="solar-site" x2="90%" y2="60%">
+      <stop offset="0" stop-color="#fff68a"/>
+      <stop offset="0.5" stop-color="#ffe21a"/>
+      <stop offset="1" stop-color="#ffbe03"/>
     </linearGradient>
-    <linearGradient id="sunset-docs" x2="90%" y2="65%">
-      <stop stop-color="#ff6456"/>
-      <stop offset=".5" stop-color="#ff344f"/>
-      <stop offset="1" stop-color="#ff167f"/>
+    <linearGradient id="solar-docs" x2="90%" y2="65%">
+      <stop offset="0" stop-color="#ffbd24"/>
+      <stop offset="0.5" stop-color="#ff8800"/>
+      <stop offset="1" stop-color="#ff5300"/>
     </linearGradient>
-    <linearGradient id="sunset-api" x2="88%" y2="100%">
-      <stop stop-color="#b15cff"/>
-      <stop offset=".48" stop-color="#883aff"/>
-      <stop offset="1" stop-color="#5631f7"/>
-    </linearGradient>
-
-    <linearGradient id="reef-site" x2="90%" y2="60%">
-      <stop stop-color="#ccf636"/>
-      <stop offset=".5" stop-color="#74e535"/>
-      <stop offset="1" stop-color="#29cc40"/>
-    </linearGradient>
-    <linearGradient id="reef-docs" x2="90%" y2="65%">
-      <stop stop-color="#20f1dd"/>
-      <stop offset=".5" stop-color="#05d6db"/>
-      <stop offset="1" stop-color="#09b1e9"/>
-    </linearGradient>
-    <linearGradient id="reef-api" x2="88%" y2="100%">
-      <stop stop-color="#3699ff"/>
-      <stop offset=".48" stop-color="#315cff"/>
-      <stop offset="1" stop-color="#4924fa"/>
+    <linearGradient id="solar-api" x2="90%" y2="100%">
+      <stop offset="0" stop-color="#ff583b"/>
+      <stop offset="0.5" stop-color="#ff321b"/>
+      <stop offset="1" stop-color="#de1829"/>
     </linearGradient>
 
-    <linearGradient id="pop-site" x2="90%" y2="60%">
-      <stop stop-color="#2ee9ff"/>
-      <stop offset=".56" stop-color="#13adff"/>
-      <stop offset="1" stop-color="#2972ff"/>
+    <linearGradient id="menta-site" x2="90%" y2="60%">
+      <stop offset="0" stop-color="#f7ff83"/>
+      <stop offset="0.5" stop-color="#c4fc31"/>
+      <stop offset="1" stop-color="#99ed0d"/>
     </linearGradient>
-    <linearGradient id="pop-docs" x2="90%" y2="65%">
-      <stop stop-color="#ffed32"/>
-      <stop offset=".5" stop-color="#ffca13"/>
-      <stop offset="1" stop-color="#ff9112"/>
+    <linearGradient id="menta-docs" x2="90%" y2="65%">
+      <stop offset="0" stop-color="#6dff93"/>
+      <stop offset="0.5" stop-color="#18ec7e"/>
+      <stop offset="1" stop-color="#00c668"/>
     </linearGradient>
-    <linearGradient id="pop-api" x2="88%" y2="100%">
-      <stop stop-color="#ff547a"/>
-      <stop offset=".5" stop-color="#ff197b"/>
-      <stop offset="1" stop-color="#ce0bbc"/>
+    <linearGradient id="menta-api" x2="90%" y2="100%">
+      <stop offset="0" stop-color="#1df8db"/>
+      <stop offset="0.5" stop-color="#00cbb1"/>
+      <stop offset="1" stop-color="#008d91"/>
+    </linearGradient>
+
+    <linearGradient id="sandia-site" x2="90%" y2="60%">
+      <stop offset="0" stop-color="#ff715d"/>
+      <stop offset="0.5" stop-color="#ff3e51"/>
+      <stop offset="1" stop-color="#f60951"/>
+    </linearGradient>
+    <linearGradient id="sandia-docs" x2="90%" y2="65%">
+      <stop offset="0" stop-color="#fffbd7"/>
+      <stop offset="0.5" stop-color="#fff5a6"/>
+      <stop offset="1" stop-color="#ffd578"/>
+    </linearGradient>
+    <linearGradient id="sandia-api" x2="90%" y2="100%">
+      <stop offset="0" stop-color="#25eb94"/>
+      <stop offset="0.5" stop-color="#00d57b"/>
+      <stop offset="1" stop-color="#00a66f"/>
+    </linearGradient>
+
+    <linearGradient id="cereza-site" x2="90%" y2="60%">
+      <stop offset="0" stop-color="#ffd6ec"/>
+      <stop offset="0.5" stop-color="#ff9ebc"/>
+      <stop offset="1" stop-color="#ff809c"/>
+    </linearGradient>
+    <linearGradient id="cereza-docs" x2="90%" y2="65%">
+      <stop offset="0" stop-color="#ff629d"/>
+      <stop offset="0.5" stop-color="#ff2787"/>
+      <stop offset="1" stop-color="#f40775"/>
+    </linearGradient>
+    <linearGradient id="cereza-api" x2="90%" y2="100%">
+      <stop offset="0" stop-color="#ff304c"/>
+      <stop offset="0.5" stop-color="#e90540"/>
+      <stop offset="1" stop-color="#ae002f"/>
+    </linearGradient>
+
+    <linearGradient id="voltio-site" x2="90%" y2="60%">
+      <stop offset="0" stop-color="#f5fbff"/>
+      <stop offset="0.5" stop-color="#dce6ed"/>
+      <stop offset="1" stop-color="#9ca3b6"/>
+    </linearGradient>
+    <linearGradient id="voltio-docs" x2="90%" y2="65%">
+      <stop offset="0" stop-color="#7e8996"/>
+      <stop offset="0.5" stop-color="#545866"/>
+      <stop offset="1" stop-color="#383d49"/>
+    </linearGradient>
+    <linearGradient id="voltio-api" x2="90%" y2="100%">
+      <stop offset="0" stop-color="#f3ff2c"/>
+      <stop offset="0.5" stop-color="#d1ff00"/>
+      <stop offset="1" stop-color="#81ef00"/>
     </linearGradient>
 
     <linearGradient id="glint" x2="0" y2="100%">
@@ -74,16 +106,16 @@
   </defs>
 
   <g transform="translate(36 4)">
-    <use xlink:href="#window" fill="url(#sunset-site)"/>
+    <use xlink:href="#window" fill="url(#menta-site)"/>
     <use xlink:href="#depth"/>
   </g>
   <g transform="translate(20 20)">
-    <use xlink:href="#window" fill="url(#sunset-docs)"/>
+    <use xlink:href="#window" fill="url(#menta-docs)"/>
     <use xlink:href="#depth"/>
   </g>
   <g transform="translate(4 36)">
     <rect width="88" height="88" rx="9" fill="#141414"/>
-    <path fill="url(#sunset-api)" d="M0 9a9 9 0 0 1 9-9h70a9 9 0 0 1 9 9v15H24v42h64v13a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9Z"/>
+    <path fill="url(#menta-api)" d="M0 9a9 9 0 0 1 9-9h70a9 9 0 0 1 9 9v15H24v42h64v13a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9Z"/>
     <use xlink:href="#rim"/>
     <path fill="#1a0248" opacity=".15" d="M0 24h24v42H0z"/>
     <path fill="url(#edge)" d="M0 0h24v7H0z" transform="translate(0 31) scale(1 -1)"/>
