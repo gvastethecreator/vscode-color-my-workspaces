@@ -20,8 +20,8 @@ esbuild.js
 .vscode-test.mjs
 *.code-workspace
 AGENTS.md
-CONTEXT.md
 CLAUDE.md
+CONTEXT.md
 SECURITY.md
 **/*.map
 **/*.ts

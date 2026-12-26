@@ -4,8 +4,9 @@ import { access, readFile } from "node:fs/promises";
 const manifest = JSON.parse(await readFile("package.json", "utf8"));
 const readme = await readFile("README.md", "utf8");
 const changelog = await readFile("CHANGELOG.md", "utf8");
-const pdr = await readFile("docs/PDR.md", "utf8");
-const security = await readFile("docs/security-review.md", "utf8");
+const development = await readFile("docs/development.md", "utf8");
+const compatibility = await readFile("docs/compatibility.md", "utf8");
+const security = await readFile("SECURITY.md", "utf8");
 const publishing = await readFile("docs/publishing.md", "utf8");
 const vscodeIgnore = await readFile(".vscodeignore", "utf8");
 const panelHost = await readFile("src/panel.ts", "utf8");
@@ -18,29 +19,27 @@ assert.equal(manifest.capabilities?.virtualWorkspaces, true);
 assert.equal(manifest.dependencies, undefined);
 assert.equal(manifest.contributes?.configuration?.properties?.["workspaceColor.autoApply"]?.default, true);
 assert.ok(changelog.includes(`## [${manifest.version}] - `));
-assert.ok(pdr.includes(`${manifest.version} release candidate`));
-assert.ok(security.includes(`Release candidate: ${manifest.version}`));
+assert.ok(compatibility.includes(`Version: ${manifest.version}`));
+assert.ok(security.includes(`Version: ${manifest.version}`));
 assert.ok(publishing.includes("Rollback"));
 assert.ok(vscodeIgnore.includes("src/**"));
 assert.ok(!panelHost.includes("retainContextWhenHidden"));
-assert.ok(readme.includes("(docs/PDR.md)"), "README must link to the product contract");
+assert.ok(readme.includes("(docs/development.md)"), "README must link to the development guide");
 
 for (const command of manifest.contributes.commands) {
-  assert.ok(pdr.includes(`\`${command.command}\``), `PDR is missing ${command.command}`);
+  assert.ok(development.includes(`\`${command.command}\``), `Development guide is missing ${command.command}`);
 }
 for (const setting of Object.keys(manifest.contributes.configuration.properties)) {
-  assert.ok(pdr.includes(`\`${setting}\``), `PDR is missing ${setting}`);
+  assert.ok(development.includes(`\`${setting}\``), `Development guide is missing ${setting}`);
 }
 for (const file of [
   manifest.icon,
   "media/preview.png",
   "LICENSE",
   "SECURITY.md",
-  "CONTEXT.md",
-  "docs/PDR.md",
+  "docs/development.md",
   "docs/compatibility.md",
   "docs/performance.md",
-  "docs/security-review.md",
 ]) {
   await access(file);
 }

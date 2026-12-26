@@ -17,7 +17,7 @@ Use pnpm 12.1. Do not switch package managers.
 | `pnpm run vsix` | Production VSIX |
 | `pnpm run inspect:vsix` | Required/forbidden archive entries and manifest consistency |
 | `pnpm run test:vsix` | Package, inspect, install into isolated directories, activate, and apply |
-| `pnpm run check:release` | Manifest, changelog, README, PDR, command, and setting consistency |
+| `pnpm run check:release` | Manifest, changelog, README, compatibility, security, command, and setting consistency |
 
 ## Architecture
 
@@ -46,7 +46,7 @@ The browser bundle starts at `panelClient.ts`; it cannot import `vscode`.
 
 ## Ownership rules
 
-Read `CONTEXT.md` and the ADRs before editing color persistence. The non-negotiable rule is:
+Read the ADRs before editing color persistence. The non-negotiable rule is:
 
 > update or restore an owned key only while the current value matches the last extension write, unless the user explicitly chooses reapply.
 
@@ -100,5 +100,39 @@ Modern UI omits title/activity/status borders. High-contrast themes supply an em
 - `dist/`, `dist-test/`, `.vscode-test/`, and `*.vsix` are ignored.
 - `media/source/color-my-workspaces-approved.png` is the accepted icon source asset.
 - The approved icon remains raster throughout the pipeline; do not recreate an SVG interpretation.
-- `pnpm run icons` regenerates the committed icon and social PNGs. README previews come from the portfolio's installed-extension capture harness.
+- `pnpm run icons` regenerates the committed icon and social PNGs.
 - The VSIX excludes source, tests, scripts, docs, source maps, scratch data, and high-resolution/source media.
+
+## Extension commands
+
+- `workspaceColor.applyFromFolder` — Apply Color from Folder
+- `workspaceColor.pick` — Pick Color
+- `workspaceColor.quickActions` — Change Color...
+- `workspaceColor.surprise` — Surprise Me
+- `workspaceColor.reset` — Clear Color
+- `workspaceColor.resetSettings` — Reset to Inherited Settings...
+- `workspaceColor.setDefaults` — Apply Factory Defaults...
+- `workspaceColor.reapply` — Reapply Color and Take Ownership
+- `workspaceColor.openPanel` — Open Color My Workspaces Settings
+- `workspaceColor.favorites` — Favorite Colors...
+- `workspaceColor.saveFavorite` — Save Current Color as Favorite...
+
+## Settings
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `workspaceColor.color` | empty | Saved hex color; empty uses the stable derived color |
+| `workspaceColor.autoApply` | `true` | Apply and reapply on workspace open unless overridden |
+| `workspaceColor.identity` | empty | Stable identity override for color derivation |
+| `workspaceColor.label` | empty | Status Bar name; empty uses the workspace or folder name |
+| `workspaceColor.showStatusBarLabel` | `true` | Show the workspace name |
+| `workspaceColor.icon` | empty | Status Bar Codicon id |
+| `workspaceColor.showStatusBarIcon` | `false` | Show the selected or default icon |
+| `workspaceColor.statusBarClick` | `quick` | Open Quick settings or Full settings |
+| `workspaceColor.stepped` | `true` | Use a different tone on each surface |
+| `workspaceColor.titleBar` | `true` | Color the title bar and window shell |
+| `workspaceColor.activityBar` | `true` | Color the activity bar; without an override, disable top/bottom under Modern UI and enable side/classic layouts |
+| `workspaceColor.statusBar` | `true` | Color the Status Bar |
+| `workspaceColor.commandCenter` | `true` | Color the command center |
+
+All extension settings use workspace-window scope.

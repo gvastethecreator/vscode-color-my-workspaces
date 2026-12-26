@@ -26,6 +26,10 @@ for (const file of required) {
   }
 }
 
+if (normalizedNames.has("extension/context.md")) {
+  throw new Error("VSIX contains repository-only context.md");
+}
+
 const forbidden = entries
   .map((entry) => entry.name)
   .filter((name) =>
