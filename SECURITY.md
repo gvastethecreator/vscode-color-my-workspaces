@@ -4,6 +4,8 @@
 
 Security fixes target the latest published Color My Workspaces version.
 
+Version: 0.1.1
+
 ## Report privately
 
 Use a [private GitHub security advisory](https://github.com/gvastethecreator/vscode-color-my-workspaces/security/advisories/new). Do not publish exploit details in a public issue.
@@ -29,5 +31,3 @@ Restricted Mode is supported because no workspace code is read or executed.
 ## Dependency policy
 
 The extension runtime has no production dependencies. Development dependencies are locked with pnpm. CI runs a production dependency audit, package inspection, and an isolated installed-VSIX smoke test.
-
-See [security review](docs/security-review.md) for the current threat model and evidence.

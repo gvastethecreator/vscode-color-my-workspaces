@@ -40,7 +40,7 @@ Open a folder or saved workspace and the extension applies its stable derived co
 
 Requires VS Code 1.134 or newer on desktop. No telemetry, product network requests, document scanning, or workspace-code execution.
 
-More details: [product contract](docs/PDR.md) · [compatibility](docs/compatibility.md) · [development](docs/development.md)
+More details: [compatibility](docs/compatibility.md) · [development](docs/development.md)
 
 ---
 

@@ -10,7 +10,7 @@ The **Release** workflow starts from **Actions → Release → Run workflow**. D
 
 1. Set `package.json` to the intended SemVer.
 2. Replace `[version] - Unreleased` in `CHANGELOG.md` with the release date.
-3. Update the PDR, compatibility matrix, security review, performance evidence, and screenshot.
+3. Update the version in `docs/compatibility.md` and `SECURITY.md`, the command and settings reference in `docs/development.md`, and the screenshot.
 4. Run:
 
 ```powershell

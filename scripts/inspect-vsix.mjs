@@ -19,12 +19,15 @@ const required = [
   "extension/readme.md",
   "extension/changelog.md",
   "extension/license.txt",
-  "extension/context.md",
 ];
 for (const file of required) {
   if (!normalizedNames.has(file)) {
     throw new Error(`VSIX is missing ${file}`);
   }
+}
+
+if (normalizedNames.has("extension/context.md")) {
+  throw new Error("VSIX contains repository-only context.md");
 }
 
 const forbidden = entries
