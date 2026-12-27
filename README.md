@@ -1,6 +1,10 @@
 ![Color My Workspaces — the API, docs and website windows cycle through different colors in VS Code](media/cover.gif)
 
-[View the still image](media/cover.png)
+# Color My Workspaces
+
+Give each VS Code workspace a distinct window color. [Try the interactive demo](https://color-my-workspaces.gvaste.dev/) or [view the still image](media/cover.png).
+
+Install from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gvastethecreator.color-my-workspaces) or [Open VSX](https://open-vsx.org/extension/gvastethecreator/color-my-workspaces).
 
 ## Open a folder and it is painted
 
@@ -25,8 +29,8 @@ Open **Color My Workspaces Settings** to mix your own color or enter a hex value
 ## Good to know
 
 - Works with local, remote, virtual, saved and multi-root workspaces.
-- The color is stored in the workspace settings. If that file is shared in git, check the change before you commit it.
+- VS Code can save colors in `.vscode/settings.json` or a `.code-workspace` file. Review those changes before committing. Turn off `workspaceColor.autoApply` to apply colors manually.
 - With a High Contrast theme, VS Code keeps its own colors.
 - Needs VS Code 1.134 or newer on desktop. No telemetry and no network requests.
 
-[Compatibility](docs/compatibility.md) · [Development](docs/development.md)
+[Compatibility](docs/compatibility.md) · [Development](docs/development.md) · [MIT license](LICENSE)

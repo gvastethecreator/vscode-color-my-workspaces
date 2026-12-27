@@ -13,10 +13,10 @@ describe("canonicalizeWorkspaceUri", () => {
   it("normalizes Windows file URI drive and path case", () => {
     assert.equal(
       canonicalizeWorkspaceUri(
-        { scheme: "file", path: "/C:/Users/Ada/Work/Shop/" },
+        { scheme: "file", path: "/C:/Projects/Team/Work/Shop/" },
         "win32",
       ),
-      "file:///c:/users/ada/work/shop",
+      "file:///c:/projects/team/work/shop",
     );
   });
 
@@ -25,9 +25,9 @@ describe("canonicalizeWorkspaceUri", () => {
       canonicalizeWorkspaceUri({
         scheme: "vscode-remote",
         authority: "ssh-remote+Prod",
-        path: "/Home/Ada/Shop/",
+        path: "/Team/Apps/Shop/",
       }),
-      "vscode-remote://ssh-remote+Prod/Home/Ada/Shop",
+      "vscode-remote://ssh-remote+Prod/Team/Apps/Shop",
     );
   });
 
@@ -115,7 +115,7 @@ describe("workspaceIdentity", () => {
 
 describe("legacy identity", () => {
   it("retains the 0.0.x parent/name algorithm for migrations", () => {
-    assert.equal(legacyFolderIdentity("C:\\Users\\ada\\projects\\shop"), "projects/shop");
+    assert.equal(legacyFolderIdentity("C:\\Work\\team\\projects\\shop"), "projects/shop");
     assert.equal(
       legacyWorkspaceIdentity({
         workspaceFile: "C:\\work\\shop.code-workspace",

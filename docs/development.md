@@ -18,7 +18,7 @@ Use Node.js 26 and the pnpm version pinned in `packageManager`. Keep `@types/vsc
 | `pnpm run vsix` | Production VSIX |
 | `pnpm run inspect:vsix` | Required/forbidden archive entries and manifest consistency |
 | `pnpm run test:vsix` | Package, inspect, install into isolated directories, activate, and apply |
-| `pnpm audit --prod --audit-level high` | Production dependency audit |
+| `pnpm audit --audit-level moderate` | Audit the full dependency tree, including development tools |
 | `pnpm run check:release` | Manifest, changelog, README, compatibility, security, command, and setting consistency |
 
 ## Architecture
@@ -50,9 +50,11 @@ The browser bundle starts at `panelClient.ts`; it cannot import `vscode`.
 
 ## Ownership rules
 
-Read the ADRs before editing color persistence. The non-negotiable rule is:
+Capture the previous value on the first write. Update or restore an owned key only while its current value matches the last extension write, unless the user explicitly chooses to reapply. Keep these baselines in local workspace state. Only workspace settings can travel with a shared project.
 
-> update or restore an owned key only while the current value matches the last extension write, unless the user explicitly chooses reapply.
+Never change Modern UI automatically. Ask before writing the workspace setting. If VS Code rejects that scope, require separate confirmation before applying it to all windows. Record the scope and the previous and last written values so a later restore preserves external changes.
+
+Reuse one left-aligned status item throughout activation. Hide it in an empty window and keep its name, color, tooltip and accessible label in sync when switching workspaces.
 
 Use `MANAGED_COLOR_GROUPS` for every generated, restored, documented, or tested key. Do not introduce a second key list.
 
@@ -65,7 +67,7 @@ $env:VSCODE_TEST_VERSION = "1.134.0"
 pnpm run test:integration
 ```
 
-Use `stable` or `insiders` for the other release lanes. The test profile lives under `.vscode-test` and is isolated from the normal VS Code profile.
+Use `stable` or `insiders` for the other release lanes. The runner caches VS Code under `.vscode-test`. Each run uses a temporary profile and workspace.
 
 The integration suite proves:
 
