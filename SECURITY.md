@@ -27,4 +27,4 @@ Restricted Mode is supported because no workspace code is read or executed.
 
 ## Dependency policy
 
-The extension runtime has no production dependencies. Development dependencies are locked with pnpm. CI runs a production dependency audit, package inspection, and an isolated installed-VSIX smoke test.
+The extension runtime has no production dependencies. Development dependencies are locked with pnpm. CI runs an audit of the full dependency tree, package inspection, and an isolated installed-VSIX smoke test.

@@ -31,7 +31,7 @@ for (const file of required) {
 const forbidden = entries
   .map((entry) => entry.name)
   .filter((name) =>
-    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.local|\.vscode-test|logs)(\/|$)|\/media\/source\/|\/media\/icon-512\.png$|\/media\/social-preview.*\.png$|\.code-workspace$|\/context\.md$|\.(ts|map|svg)$/i.test(
+    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.local|\.vscode-test|logs)(\/|$)|\/media\/source\/|\/media\/icon-512\.png$|\/media\/social-preview.*\.png$|\.code-workspace$|\/(?:context\.md|release-artifact\.json|[^/]+\.vsix\.sha256)$|\.(ts|map|svg)$/i.test(
       name,
     ),
   );

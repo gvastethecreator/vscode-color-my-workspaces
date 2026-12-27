@@ -26,6 +26,14 @@
       "problemMatcher": []
     },
     {
+      "label": "Test Extension Host",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["run", "test:integration"],
+      "group": "test",
+      "problemMatcher": ["$tsc"]
+    },
+    {
       "label": "🔎 Types",
       "type": "shell",
       "command": "pnpm",

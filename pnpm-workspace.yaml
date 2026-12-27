@@ -2,4 +2,8 @@ allowBuilds:
   esbuild: true
   sharp: true
   "@vscode/vsce-sign": false
-  keytar: false
+
+# VS Code test and packaging tools still request the affected major versions.
+overrides:
+  "glob@13": "^15.0.0"
+  "minimatch@10": "^11.0.8"
