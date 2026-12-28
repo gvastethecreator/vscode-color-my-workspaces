@@ -1,10 +1,10 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { inflateRawSync } from "node:zlib";
 
-const archivePath = process.argv[2] ? path.resolve(process.argv[2]) : await newestVsix();
-const archive = await readFile(archivePath);
 const sourceManifest = JSON.parse(await readFile("package.json", "utf8"));
+const archivePath = path.resolve(process.argv[2] ?? `${sourceManifest.name}-${sourceManifest.version}.vsix`);
+const archive = await readFile(archivePath);
 const entries = readCentralDirectory(archive);
 const normalizedNames = new Set(entries.map((entry) => entry.name.toLowerCase()));
 
@@ -14,6 +14,8 @@ const required = [
   "extension/dist/panel.js",
   "extension/dist/panel.css",
   "extension/media/icon.png",
+  "extension/media/cover.png",
+  "extension/media/cover.gif",
   "extension/media/preview.png",
   "extension/media/preview-settings.png",
   "extension/readme.md",
@@ -26,14 +28,10 @@ for (const file of required) {
   }
 }
 
-if (normalizedNames.has("extension/context.md")) {
-  throw new Error("VSIX contains repository-only context.md");
-}
-
 const forbidden = entries
   .map((entry) => entry.name)
   .filter((name) =>
-    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.vscode-test)(\/|$)|\/media\/source\/|\/context\.md$|\.code-workspace$|\.(ts|map)$/.test(
+    /(^|\/)(src|scripts|test|docs|node_modules|\.github|\.scratch|\.local|\.vscode-test|logs)(\/|$)|\/media\/source\/|\/media\/icon-512\.png$|\/media\/social-preview.*\.png$|\.code-workspace$|\/(?:context\.md|release-artifact\.json|[^/]+\.vsix\.sha256)$|\.(ts|map|svg)$/i.test(
       name,
     ),
   );
@@ -50,7 +48,13 @@ if (archive.length > 5 * 1024 * 1024) {
   throw new Error(`VSIX is unexpectedly large: ${archive.length} bytes`);
 }
 
-for (const name of ["extension/media/preview.png", "extension/media/preview-settings.png"]) {
+const iconEntry = entries.find((candidate) => candidate.name === "extension/media/icon.png");
+const iconMeta = pngMetadata(extractEntry(archive, iconEntry), "extension/media/icon.png");
+if (iconMeta.width !== 256 || iconMeta.height !== 256 || ![4, 6].includes(iconMeta.colorType)) {
+  throw new Error(`extension/media/icon.png must be a 256x256 PNG with alpha (got ${iconMeta.width}x${iconMeta.height}).`);
+}
+
+for (const name of ["extension/media/cover.png", "extension/media/preview.png", "extension/media/preview-settings.png"]) {
   const entry = entries.find((candidate) => candidate.name === name);
   const preview = pngMetadata(extractEntry(archive, entry), name);
   if (preview.width < 640 || preview.width > 1200 || preview.height < 200 || preview.height > 800 || ![4, 6].includes(preview.colorType)) {
@@ -58,21 +62,17 @@ for (const name of ["extension/media/preview.png", "extension/media/preview-sett
   }
 }
 
+for (const entry of entries) {
+  if (!/\.(json|js|css|md|txt)$/i.test(entry.name)) continue;
+  const text = extractEntry(archive, entry).toString("utf8");
+  if (/(?:[A-Za-z]:\\(?:Users|DEV)|\/Users\/|\/home\/|\.scratch\/)/i.test(text)) {
+    throw new Error(`${entry.name} appears to contain a local machine path.`);
+  }
+}
+
 console.log(
   `Verified ${path.basename(archivePath)}: ${entries.length} entries, ${archive.length} bytes, runtime and panel assets present.`,
 );
-
-async function newestVsix() {
-  const candidates = (await readdir(process.cwd()))
-    .filter((name) => name.endsWith(".vsix"))
-    .map(async (name) => ({ name, info: await stat(name) }));
-  const resolved = await Promise.all(candidates);
-  resolved.sort((left, right) => right.info.mtimeMs - left.info.mtimeMs);
-  if (!resolved[0]) {
-    throw new Error("No VSIX found. Run pnpm vsix first.");
-  }
-  return path.resolve(resolved[0].name);
-}
 
 function readCentralDirectory(buffer) {
   const endSignature = 0x06054b50;

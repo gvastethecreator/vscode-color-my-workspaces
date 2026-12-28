@@ -2,13 +2,24 @@
 
 All notable changes to Color My Workspaces are documented in this file.
 
+## [0.1.3] - 2026-12-26
+
+- Click a bar in the settings preview to turn its color on or off. Pick a shade on the spectrum, enter a hex value, or change the workspace name and icon in the same panel.
+- Open the workspace name in the status bar to see the folder color and all 18 swatches before the other actions. The current choice is marked. Saving a favorite now confirms “Saved as a favorite”.
+- The panel adapts to narrow columns, light and high-contrast themes, keyboard input and reduced motion.
+- Nine colored windows form the new icon. The animated cover shows how different colors distinguish projects in VS Code.
+- Restored the 0.1.2 fixes in the source repository. Existing favorites keep their names and colors. The local output channel now reports the failed operation and a recognized error code or category without recording paths, messages or stack traces.
+- The release workflow supports trusted publishing (OIDC) for Marketplace and Open VSX. A configured `VSCE_PAT` or `OVSX_PAT` takes precedence for its registry.
+- Extension Host tests check every contributed command and allow for slower settings writes. The VSIX checks select the version in `package.json`.
+- Updated development dependencies and locked transitive fixes for `cross-spawn`, `parse5` and `semver` advisories.
+
 ## [0.1.2] - 2026-10-29
 
-- Fixed: a `favorites.lock` left by a crashed window no longer blocks Favorite Colors forever. A lock older than 60 seconds is treated as stale and replaced; a fresh lock still blocks concurrent updates.
+- A crashed window no longer blocks Favorite Colors indefinitely. The next update replaces a `favorites.lock` that is at least 60 seconds old. A fresh lock still blocks concurrent updates.
 - Failed commands, panel actions and workspace color writes now log their cause to a "Color My Workspaces" output channel, and the error message points to it.
 - Activation no longer fails if the initial state load throws. The error is logged, commands stay registered, and state loads again on first use or the next settings change.
 - Reset to Inherited Settings and Apply Factory Defaults ask for the scope and confirmation before taking the write queue, so other color updates are not delayed while a dialog is open.
-- Packaging: the VSIX no longer includes `CONTEXT.md`.
+- The VSIX no longer includes `CONTEXT.md`.
 - Updated development dependencies (`@types/node` 26.6.6, `@vscode/vsce` 4.1.0).
 
 ## [0.1.1] - 2026-10-26

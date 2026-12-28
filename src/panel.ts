@@ -1,8 +1,10 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
-import { logError } from "./log.ts";
-import { ALL_CHROME_ELEMENTS, type ChromeElement } from "./managedKeys.ts";
+import type { ChromeElement } from "./managedKeys.ts";
+import { folderColor } from "./quickActions.ts";
+import { statusIconMarkup } from "./statusIconSvg.ts";
 import { STATUS_ICONS } from "./icons.ts";
+import { logError } from "./log.ts";
 import { PALETTE } from "./palette.ts";
 import { parsePanelMessage, SUPPORT_URL, type PanelMessage } from "./panelMessages.ts";
 import { escapeHtml, type PanelState } from "./panelState.ts";
@@ -26,6 +28,7 @@ export function openColorPanel(
     vscode.ViewColumn.Beside,
     {
       enableScripts: true,
+      enableCommandUris: ["workspaceColor.reapply"],
       localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, "dist")],
     },
   );
@@ -37,7 +40,7 @@ export function openColorPanel(
     if (!message) {
       return;
     }
-    void onMessage(message).catch((error: unknown) => {
+    void onMessage(message).catch((error) => {
       logError(`panel ${message.type}`, error);
       void vscode.window.showErrorMessage("Color My Workspaces could not complete that panel action. See the Color My Workspaces output for details.");
     });
@@ -52,7 +55,7 @@ export function openColorPanel(
 }
 
 export function postPanelState(state: PanelState): void {
-  void panel?.webview.postMessage({ type: "state", state });
+  void panel?.webview.postMessage({ type: "state", state, folderColor: folderColor() });
 }
 
 function renderHtml(context: vscode.ExtensionContext, webview: vscode.Webview): string {
@@ -66,23 +69,20 @@ function renderHtml(context: vscode.ExtensionContext, webview: vscode.Webview): 
     `script-src 'nonce-${nonce}'`,
   ].join("; ");
 
-  const surfaces = ALL_CHROME_ELEMENTS.map((element) => {
-    return `<label class="option" title="${escapeHtml(FLAG_TIPS[element])}">
-      <input type="checkbox" data-flag="${element}" />
-      <span class="surface-swatch" data-tone="${element}" aria-hidden="true"></span>
-      <span>${escapeHtml(FLAG_LABELS[element])}</span>
-    </label>`;
-  }).join("");
-
-  const swatches = PALETTE.map(
-    (item) =>
-      `<button type="button" class="palette-chip" data-color="${escapeHtml(item.color)}" title="${escapeHtml(`${item.label} ${item.color}`)}" aria-label="${escapeHtml(`${item.label} ${item.color}`)}" aria-pressed="false"><span>${escapeHtml(item.color)}</span></button>`,
+  const check = `<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m2 8 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+  const box = `<span class="box">${check}</span>`;
+  const bar = (id: ChromeElement, label: string) =>
+    `<button data-flag="${id}" aria-pressed="false">${box}<span>${label}</span></button>`;
+  const swatches = PALETTE.map(({ color, label }) =>
+    `<button data-color="${color}" title="${escapeHtml(label)} ${color}" aria-label="${escapeHtml(label)}" aria-pressed="false">${check}</button>`,
   ).join("");
-
-  const icons = STATUS_ICONS.map((id) => {
-    const safe = escapeHtml(id);
-    return `<button type="button" class="icon-option" role="option" data-icon="${safe}" title="${safe}" aria-label="${safe}" aria-selected="false"></button>`;
+  const icons = ["", ...STATUS_ICONS].map((id) => {
+    const name = escapeHtml(id || "No icon");
+    const glyph = id ? statusIconMarkup(id) : "×";
+    return `<button role="option" tabindex="-1" data-icon="${escapeHtml(id)}" title="${name}" aria-label="${name}" aria-selected="false">${glyph}</button>`;
   }).join("");
+  const behavior = (id: string, label: string, detail: string) =>
+    `<button role="switch" id="${id}" aria-checked="false">${box}<span>${label}<small>${detail}</small></span></button>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -94,114 +94,76 @@ function renderHtml(context: vscode.ExtensionContext, webview: vscode.Webview): 
   <title>Color My Workspaces</title>
 </head>
 <body>
-  <main class="page">
+  <main hidden>
     <header>
-      <h1>Color My Workspaces</h1>
-      <p class="muted" id="statusLine" role="status" aria-live="polite">Loading workspace state…</p>
-      <p class="notice" id="conflictNotice" role="status" hidden></p>
-    </header>
-
-    <div class="split">
-      <section class="preview-pane" aria-labelledby="previewTitle">
-        <h2 id="previewTitle">Preview</h2>
-        <div class="preview" aria-hidden="true">
-          <div class="preview-title" data-tone="titleBar"></div>
-          <div class="preview-activity-top" data-tone="activityBar"></div>
-          <div class="preview-middle">
-            <div class="preview-activity" data-tone="activityBar"></div>
-            <div class="preview-editor">
-              <span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-          </div>
-          <div class="preview-status" data-tone="statusBar">
-            <span id="statusPreviewChip" class="preview-chip" aria-hidden="true"></span>
-            <span id="statusPreviewIcon" class="preview-icon" aria-hidden="true"></span>
-            <span id="statusPreviewLabel"></span>
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="colorTitle">
-        <h2 id="colorTitle">Workspace color</h2>
-        <div class="color-row">
-          <input id="picker" type="color" aria-label="Workspace color" />
-          <input id="hex" type="text" spellcheck="false" maxlength="7" aria-label="Hex color" aria-invalid="false" aria-describedby="hexError" />
-          <button type="button" class="button secondary" id="copyHex">Copy</button>
-        </div>
-        <p id="hexError" class="error" hidden role="status">Enter a color like #3b3b8f.</p>
-        <div class="palette" aria-label="Color palette">${swatches}</div>
-        <div class="sliders">
-          <label class="slider"><span>Hue</span><input id="hue" type="range" min="0" max="360" /><output id="hueValue" for="hue">0</output></label>
-          <label class="slider"><span>Saturation</span><input id="saturation" type="range" min="0" max="100" /><output id="saturationValue" for="saturation">0</output></label>
-          <label class="slider"><span>Brightness</span><input id="brightness" type="range" min="0" max="100" /><output id="brightnessValue" for="brightness">0</output></label>
-          <label class="slider"><span>Contrast</span><input id="contrast" type="range" min="0" max="100" value="50" /><output id="contrastValue" for="contrast">50</output></label>
-        </div>
-        <div class="actions">
-          <button type="button" class="button" data-action="applyFromFolder">Use folder color</button>
-          <button type="button" class="button secondary" data-action="surprise">Surprise me</button>
-          <button type="button" class="button secondary" data-action="reset" id="clearColor">Clear color</button>
-        </div>
-      </section>
-    </div>
-
-    <section aria-labelledby="surfacesTitle" aria-describedby="chromeNote">
-      <h2 id="surfacesTitle">Surfaces</h2>
-      <p class="sr-only" id="chromeNote"></p>
-      <div class="option-grid">${surfaces}</div>
-      <div class="option-grid compact">
-        <label class="option" title="Use a slightly different tone on each enabled surface."><input id="stepped" type="checkbox" /><span>Stepped tones</span></label>
-        <label class="option" title="This changes an experimental VS Code setting and requires a reload."><input id="separateBars" type="checkbox" /><span>Disable Modern UI</span></label>
-        <label class="option" title="Apply the derived or saved color whenever this workspace opens."><input id="autoApply" type="checkbox" /><span>Auto-apply on open</span></label>
-      </div>
-    </section>
-
-    <section aria-labelledby="statusTitle">
-      <h2 id="statusTitle">Status bar</h2>
-      <div class="form-row">
-        <label class="option inline"><input id="showLabel" type="checkbox" /><span>Show name</span></label>
-        <input id="label" type="text" maxlength="80" aria-label="Workspace name" />
-      </div>
-      <div class="form-row">
-        <label class="option inline"><input id="showIcon" type="checkbox" /><span>Show icon</span></label>
-        <div class="icon-picker">
-          <button type="button" class="button secondary icon-trigger" id="pickIcon" aria-haspopup="listbox" aria-expanded="false" aria-controls="iconMenu"><span id="pickIconGlyph" aria-hidden="true"></span><span id="pickIconId"></span></button>
-          <div class="icon-menu" id="iconMenu" hidden role="listbox" aria-label="Status bar icons">${icons}</div>
-        </div>
-      </div>
-      <div class="form-row">
-        <label for="statusBarClick">On click</label>
-        <select id="statusBarClick" aria-label="Status bar click action"><option value="quick">Quick settings</option><option value="full">Full settings panel</option></select>
-      </div>
-    </section>
-
-    <footer>
-      <div class="footer-actions">
-        <button type="button" class="button secondary" data-action="resetSettings" id="resetSettings">Reset to inheritance...</button>
-        <button type="button" class="button secondary" data-action="setDefaults" id="setDefaults">Apply factory defaults...</button>
-      </div>
-      <p class="support">
-        <a href="${SUPPORT_URL}" id="supportLink">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          Support this project, give a star
-        </a>
+      <h1 id="project"></h1>
+      <p id="statusLine" role="status"></p>
+      <p id="notice" role="status" hidden>Color cleared. Your previous settings are back</p>
+      <p id="conflictNotice" hidden>
+        <span id="conflictText"></span>
+        <a href="command:workspaceColor.reapply">Paint again and keep mine</a>
       </p>
+    </header>
+    <section class="window" aria-label="Your window. Press a part to paint it or leave it alone.">
+      <div class="title">
+        ${bar("titleBar", "Title bar")}
+        ${bar("commandCenter", "Command center")}
+      </div>
+      ${bar("activityBar", "Activity bar")}
+      <div class="editor" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="status">
+        <button id="pickIcon" title="Choose the icon" aria-haspopup="listbox" aria-expanded="false" aria-controls="iconMenu"></button>
+        <input id="label" maxlength="80" aria-label="Name in the status bar" spellcheck="false"/>
+        <button id="showLabel" aria-pressed="false" aria-label="Show the name in the status bar">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M1 8Q8 -1 15 8Q8 17 1 8Z"/><circle cx="8" cy="8" r="2"/>
+            <path class="slash" d="M2 2 14 14"/>
+          </svg>
+        </button>
+        ${bar("statusBar", "Status bar")}
+      </div>
+    </section>
+    <div id="iconMenu" hidden role="listbox" aria-label="Status bar icon">${icons}</div>
+    <section class="colors" aria-label="Color">
+      <div class="top">
+        <input id="hex" spellcheck="false" aria-label="Color in hex" aria-invalid="false" aria-describedby="hexError"/>
+        <button class="link" id="copyHex">Copy</button>
+        <div class="actions">
+          <button class="link" id="surprise">Surprise me</button>
+          <button class="link" id="reset">Clear color</button>
+          <button id="applyFromFolder">Use folder color</button>
+        </div>
+      </div>
+      <p id="hexError" hidden role="alert">Write a color like #3b3b8f.</p>
+      <div id="field">
+        <canvas width="360" height="66" aria-hidden="true"></canvas>
+        <div id="home"><span>Folder color</span></div>
+        <button id="dot" role="slider" aria-label="Hue and brightness. Use arrows, Shift for steps of ten" aria-valuemin="0" aria-valuemax="360"></button>
+      </div>
+      <div class="palette" role="group" aria-label="Ready colors">${swatches}</div>
+      <div class="sliders">
+        <label>Saturation <output for="saturation"></output><input id="saturation" type="range" /></label>
+        <label>Contrast <output for="contrast"></output><input id="contrast" type="range" /></label>
+      </div>
+    </section>
+    <section class="behavior" aria-label="Behavior">
+      ${behavior("autoApply", "Paint when it opens", "Every time you open this workspace")}
+      ${behavior("stepped", "A tone for each bar", "Off makes one flat color")}
+      ${behavior("separateBars", "Use the classic bars", "Turns Modern UI off and reloads")}
+      <label>Clicking the status bar opens
+        <select id="statusBarClick">
+          <option value="quick">the quick list</option>
+          <option value="full">this panel</option>
+        </select>
+      </label>
+    </section>
+    <footer>
+      <button id="resetSettings">Go back to inherited settings</button>
+      <button id="setDefaults">Factory defaults</button>
+      <a href="${SUPPORT_URL}" id="supportLink">Star it on GitHub</a>
     </footer>
   </main>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;
 }
-
-const FLAG_LABELS: Record<ChromeElement, string> = {
-  titleBar: "Window shell",
-  activityBar: "Activity bar",
-  statusBar: "Status bar",
-  commandCenter: "Command center",
-};
-
-const FLAG_TIPS: Record<ChromeElement, string> = {
-  titleBar: "Colors the title bar and window shell.",
-  activityBar: "Colors the side rail and the top or bottom activity bar.",
-  statusBar: "Colors the status bar and its remote and debugging states.",
-  commandCenter: "Colors the command center in the title bar.",
-};

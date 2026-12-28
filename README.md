@@ -1,52 +1,36 @@
-<div align="center">
-  <a href="https://marketplace.visualstudio.com/items?itemName=gvastethecreator.color-my-workspaces"><img src="media/icon.png" alt="Color My Workspaces" width="256" /></a>
+![Color My Workspaces — the API, docs and website windows cycle through different colors in VS Code](media/cover.gif)
 
 # Color My Workspaces
 
-**Give every VS Code workspace a clear, reversible visual identity.**
+Give each VS Code workspace a distinct window color. [Try the interactive demo](https://color-my-workspaces.gvaste.dev/) or [view the still image](media/cover.png).
 
-<p align="center">
-  <a href="https://github.com/gvastethecreator/vscode-color-my-workspaces/releases"><img alt="Release" src="https://shieldcn.dev/github/gvastethecreator/vscode-color-my-workspaces/release.png?size=xs&color=111111" /></a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=gvastethecreator.color-my-workspaces"><img alt="VS Code Marketplace" src="https://shieldcn.dev/badge/vscode-marketplace-abcde3.png?size=xs&logo=ri%3ATbBrandVscode&color=111111" /></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://shieldcn.dev/github/license/gvastethecreator/vscode-color-my-workspaces.png?variant=secondary&color=111111&size=xs" /></a>
-  <a href="https://github.com/gvastethecreator/vscode-color-my-workspaces"><img alt="GitHub" src="https://shieldcn.dev/badge/github-111.png?size=xs&logo=github" /></a>
-  <a href="https://github.com/gvastethecreator/vscode-color-my-workspaces/actions/workflows/ci.yml"><img alt="CI status" src="https://shieldcn.dev/github/ci/gvastethecreator/vscode-color-my-workspaces.png?workflow=ci.yml&branch=main&variant=secondary&color=111111&size=xs" /></a>
-</p>
-</div>
+Install from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gvastethecreator.color-my-workspaces) or [Open VSX](https://open-vsx.org/extension/gvastethecreator/color-my-workspaces).
 
-Color the title bar, activity bar, Status Bar, and command center with a stable workspace color.
+## Open a folder and it is painted
 
-<table>
-  <tr>
-    <td width="50%"><img src="media/preview.png" alt="Color My Workspaces applied to a TypeScript project in VS Code" width="100%"></td>
-    <td width="50%"><img src="media/preview-settings.png" alt="Color My Workspaces settings shown without the sidebar or source editor" width="100%"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Colored workspace</sub></td>
-    <td align="center"><sub>Minimal settings</sub></td>
-  </tr>
-</table>
+The color comes from the folder itself, so it is the same every day. Nothing to set up.
 
-## Highlights
+### Change it from the status bar
 
-- Stable colors for local, remote, virtual, saved, and multi-root workspaces.
-- Automatic workspace coloring and reapply by default, with a per-workspace override and safe restore through **Clear Color**.
-- Per-surface controls, accessible contrast, and High Contrast support.
-- Compact Quick Pick and full settings panel.
+Click the project name at the bottom left. Pick the folder color or one of 18 ready-made colors.
 
-## Use
+![The project name in the status bar and the VS Code color picker it opens](media/preview.png)
 
-Open a folder or saved workspace and the extension applies its stable derived color automatically. Use **Color My Workspaces: Apply Color from Folder** or the Status Bar item to change it. Applying a color can update workspace settings; review that change before committing it.
+### Choose what gets painted
 
-Requires VS Code 1.134 or newer on desktop. No telemetry, product network requests, document scanning, or workspace-code execution.
+Open **Color My Workspaces Settings** to mix your own color or enter a hex value. Click the title bar, activity bar, status bar or command center in the preview to turn its color on or off.
 
-More details: [compatibility](docs/compatibility.md) · [development](docs/development.md)
+![The interactive window, color picker and workspace settings in VS Code](media/preview-settings.png)
 
----
+### Take it off whenever you want
 
-<p align="center">
-  <a href="https://github.com/sponsors/gvastethecreator"><img src="https://shieldcn.dev/badge/support%20this-project.png?size=xs&amp;logo=ri%3APiHeartFill&amp;logoColor=b85a90&amp;brand=github&amp;mode=dark&color=111111"></a>
-  <a href="https://github.com/gvastethecreator/vscode-color-my-workspaces/stargazers"><img alt="GitHub stars" src="https://shieldcn.dev/github/stars/gvastethecreator/vscode-color-my-workspaces.png?variant=secondary&color=111111&size=xs" /></a>
-  <a href="https://github.com/gvastethecreator"><img src="https://shieldcn.dev/badge/follow%20me-/gvastethecreator.png?size=xs&amp;logo=github&amp;brand=github&amp;mode=dark&color=111111"></a>
-  <a href="https://x.com/gvastebb"><img src="https://shieldcn.dev/x/follow/gvastebb.png?size=xs&color=111111&mode=dark"></a>
-</p>
+**Clear Color** puts your previous settings back. The window stays unpainted until you choose a color again.
+
+## Good to know
+
+- Works with local, remote, virtual, saved and multi-root workspaces.
+- VS Code can save colors in `.vscode/settings.json` or a `.code-workspace` file. Review those changes before committing. Turn off `workspaceColor.autoApply` to apply colors manually.
+- With a High Contrast theme, VS Code keeps its own colors.
+- Needs VS Code 1.134 or newer on desktop. No telemetry and no network requests.
+
+[Compatibility](docs/compatibility.md) · [Development](docs/development.md) · [MIT license](LICENSE)

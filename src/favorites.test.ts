@@ -27,16 +27,17 @@ test("favorites serialize windows, reject stale edits and enforce capacity", asy
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-test("favorites recover from a stale lock but respect a fresh one", async () => {
+test("a fresh lock blocks updates and a stale one is replaced", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "color-favorites-lock-"));
   try {
     const favorites = new ColorFavorites(directory);
     const lock = path.join(directory, "favorites.lock");
     await writeFile(lock, "");
-    await assert.rejects(favorites.save("Fresh", "#123456"), /locked by another update/);
-    const old = new Date(Date.now() - 5 * 60_000);
+    await assert.rejects(favorites.save("Blocked", "#123456"), /locked by another update/);
+    const old = new Date(Date.now() - 120_000);
     await utimes(lock, old, old);
-    await favorites.save("Stale", "#123456");
-    assert.equal((await favorites.read())[0]!.name, "Stale");
+    await favorites.save("Recovered", "#123456");
+    assert.equal((await favorites.read())[0]!.name, "Recovered");
+    await favorites.save("Unlocked", "#654321");
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

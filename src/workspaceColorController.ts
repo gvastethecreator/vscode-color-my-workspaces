@@ -1,5 +1,4 @@
-import { requestSettingsChange } from "./settingsActions.ts";
-import { logError } from "./log.ts";
+import { changeSettings } from "./settingsActions.ts";
 import * as vscode from "vscode";
 import {
   ALL_CHROME_ELEMENTS,
@@ -27,6 +26,7 @@ import {
   rebindWorkspaceLocalState,
   type WorkspaceLocalState,
 } from "./localState.ts";
+import { logError } from "./log.ts";
 import {
   keepExternalConflictValues,
   planManagedColorApply,
@@ -118,7 +118,7 @@ export class WorkspaceColorController implements vscode.Disposable {
       this.refreshTimer = undefined;
       void this.writes
         .enqueue(() => this.refreshNow(), { coalesceKey: "refresh" })
-        .catch((error: unknown) => {
+        .catch((error) => {
           logError("refresh", error);
           return this.showWriteError();
         });
@@ -200,7 +200,7 @@ export class WorkspaceColorController implements vscode.Disposable {
     if (name === undefined) return;
     try {
       await new ColorFavorites(this.context.globalStorageUri.fsPath).save(name, color);
-      void vscode.window.showInformationMessage("Favorite saved.");
+      void vscode.window.showInformationMessage("Saved as a favorite");
     } catch (error) {
       void vscode.window.showErrorMessage(error instanceof Error ? error.message : "Could not save the favorite.");
     }
@@ -299,21 +299,16 @@ export class WorkspaceColorController implements vscode.Disposable {
   }
 
   async runResetSettings(): Promise<void> {
-    // Ask first; the write queue stays free while the user decides.
-    const apply = await requestSettingsChange("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "inherit", false);
-    if (!apply) {
-      return;
-    }
-    await this.writes.enqueue(async () => {
-      if (await apply()) {
-        await this.refreshNow();
-      }
-    });
+    await this.changeSettingsThenRefresh("inherit");
   }
 
   async runSetDefaults(): Promise<void> {
-    // Ask first; the write queue stays free while the user decides.
-    const apply = await requestSettingsChange("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, "defaults", false);
+    await this.changeSettingsThenRefresh("defaults");
+  }
+
+  private async changeSettingsThenRefresh(mode: "defaults" | "inherit"): Promise<void> {
+    // Dialogs run before the queue so an unanswered prompt cannot delay color writes.
+    const apply = await changeSettings("workspaceColor", "Color My Workspaces", DEFAULT_SETTING_KEYS, mode, false);
     if (!apply) {
       return;
     }
@@ -1089,7 +1084,7 @@ export class WorkspaceColorController implements vscode.Disposable {
   }
 
   private async showWriteError(): Promise<void> {
-    await vscode.window.showErrorMessage("Could not write workspace color settings.");
+    await vscode.window.showErrorMessage("Could not write workspace color settings. See the Color My Workspaces output for details.");
   }
 }
 

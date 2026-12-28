@@ -29,7 +29,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check:media
@@ -50,14 +50,14 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run check:release
+      - if: ${{ inputs.registry == 'artifact-only' }}
+        run: pnpm run check:release
       - if: ${{ inputs.registry != 'artifact-only' }}
         run: pnpm run check:release -- --release
       - run: pnpm test
-      - run: pnpm run check-types
       - run: pnpm run check:performance
       - run: xvfb-run -a pnpm run test:integration
       - run: xvfb-run -a pnpm run test:vsix
@@ -94,7 +94,7 @@ jobs:
           ref: ${{ needs.prepare.outputs.source }}
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
       - uses: actions/download-artifact@v8
         with:
           name: color-my-workspaces-vsix
@@ -107,6 +107,9 @@ jobs:
     if: ${{ inputs.registry == 'vscode-marketplace' }}
     runs-on: ubuntu-latest
     environment: vscode-marketplace
+    permissions:
+      contents: read
+      id-token: write
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -120,7 +123,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
@@ -128,9 +131,17 @@ jobs:
           name: color-my-workspaces-vsix
       - name: Verify artifact, source and tag
         run: node scripts/release-artifact.mjs verify-remote
-      - run: pnpm exec vsce publish --packagePath "${{ needs.prepare.outputs.vsix }}"
+      # A stored PAT wins; without one, publish through Marketplace Trusted Publishing.
+      - name: Publish to VS Code Marketplace
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -n "$VSCE_PAT" ]; then
+            pnpm exec vsce publish --packagePath "$RELEASE_VSIX"
+          else
+            unset VSCE_PAT
+            pnpm exec vsce publish --oidc --packagePath "$RELEASE_VSIX"
+          fi
 
   open-vsx:
     name: Publish Open VSX
@@ -138,6 +149,9 @@ jobs:
     if: ${{ inputs.registry == 'open-vsx' }}
     runs-on: ubuntu-latest
     environment: open-vsx
+    permissions:
+      contents: read
+      id-token: write
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -151,7 +165,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
@@ -159,6 +173,13 @@ jobs:
           name: color-my-workspaces-vsix
       - name: Verify artifact, source and tag
         run: node scripts/release-artifact.mjs verify-remote
-      - run: pnpm exec ovsx publish "${{ needs.prepare.outputs.vsix }}" --pat "$OVSX_PAT"
+      - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            pnpm exec ovsx publish "$RELEASE_VSIX"
+          else
+            unset OVSX_PAT
+            pnpm exec ovsx publish --trusted-publishing "$RELEASE_VSIX"
+          fi

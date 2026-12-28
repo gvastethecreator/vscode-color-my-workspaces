@@ -1,9 +1,9 @@
 {
   "name": "color-my-workspaces",
   "displayName": "Color My Workspaces",
-  "description": "Color the VS Code title bar, activity bar, and status bar per workspace.",
-  "version": "0.1.2",
-  "packageManager": "pnpm@12.15.0",
+  "description": "Each project paints its own VS Code window, so you always know which one you are in.",
+  "version": "0.1.3",
+  "packageManager": "pnpm@12.31.0",
   "publisher": "gvastethecreator",
   "author": {
     "name": "gvastethecreator"
@@ -22,7 +22,7 @@
   "bugs": {
     "url": "https://github.com/gvastethecreator/vscode-color-my-workspaces/issues"
   },
-  "homepage": "https://github.com/gvastethecreator/vscode-color-my-workspaces#readme",
+  "homepage": "https://color-my-workspaces.gvaste.dev/",
   "keywords": [
     "workspace",
     "color",
@@ -211,7 +211,7 @@
     "compile": "tsc --noEmit && node esbuild.js",
     "watch": "node esbuild.js --watch",
     "package": "tsc --noEmit && node esbuild.js --production",
-    "icons": "node scripts/render-icons.mjs",
+    "media": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/render-media.mjs",
     "vsix": "vsce package --no-dependencies",
     "inspect:vsix": "node scripts/inspect-vsix.mjs",
     "test:vsix": "pnpm run vsix && pnpm run inspect:vsix && node scripts/test-vsix.mjs",
@@ -224,14 +224,14 @@
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types src/*.test.ts"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/vscode": "1.134.0",
-    "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.1.0",
-    "@vscode/vsce": "^4.1.0",
+    "@vscode/test-cli": "^0.0.16",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "ovsx": "^1.3.0",
-    "sharp": "^0.35.5",
-    "typescript": "^7.0.2"
+    "ovsx": "^1.5.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2"
   }
 }

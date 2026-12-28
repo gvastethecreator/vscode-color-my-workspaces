@@ -1,6 +1,6 @@
 # Performance checks
 
-Run `pnpm run check:performance` after building the extension. The check uses `scripts/measure-performance.mjs` and fails when a budget is exceeded.
+Run `pnpm run check:performance` to compile the extension and measure the development bundles. The check uses `scripts/measure-performance.mjs` and fails when a budget is exceeded.
 
 - Generate colors and chrome values 10,000 times in less than 2,000 ms.
 - Plan 10,000 unchanged ownership updates in less than 2,000 ms.

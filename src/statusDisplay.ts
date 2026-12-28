@@ -1,7 +1,7 @@
 import { mixHex, normalizeHex, parseHex, relativeLuminance } from "./color.ts";
 import { truncateLabel } from "./identity.ts";
 
-export const STATUS_CLICK_HINT = "Click to change color";
+export const STATUS_CLICK_HINT = "Click to pick a color";
 export const STATUS_CHIP_TEXT = "$(circle-filled)";
 export const STATUS_ITEM_ID = "workspaceColor.status";
 export const STATUS_ITEM_PRIORITY = Number.MAX_VALUE;

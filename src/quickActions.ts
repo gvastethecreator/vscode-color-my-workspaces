@@ -1,6 +1,9 @@
 import * as vscode from "vscode";
 import { STATUS_ICONS } from "./icons.ts";
-import { QUICK_PICK_COLOR_COUNT, type PaletteSwatch } from "./palette.ts";
+import { colorFromIdentity } from "./color.ts";
+import { projectDisplayName, workspaceIdentity } from "./identity.ts";
+import { chromeTones } from "./panelState.ts";
+import type { PaletteSwatch } from "./palette.ts";
 
 export type StatusAction =
   | { type: "color"; color: string }
@@ -20,9 +23,24 @@ type PaletteItem = vscode.QuickPickItem & { color: string };
 type ActionItem = vscode.QuickPickItem & { action?: StatusAction };
 type IconItem = vscode.QuickPickItem & { iconId: string };
 
+export function folderColor(): string | undefined {
+  const identity = workspaceIdentity({
+    workspaceFile: vscode.workspace.workspaceFile,
+    folders: vscode.workspace.workspaceFolders?.map(({ uri }) => uri) ?? [],
+    override: vscode.workspace.getConfiguration("workspaceColor").get<string>("identity"),
+    platform: process.platform === "win32" ? "win32" : "posix",
+  });
+  return identity && colorFromIdentity(identity);
+}
+
 export function colorSwatchIcon(hex: string): vscode.Uri {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="4" y="1" width="8" height="14" rx="4" fill="${hex}"/></svg>`;
-  return vscode.Uri.parse(`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`);
+  const tones = chromeTones(hex, true);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+    <path fill="${tones.titleBar}" d="M0 2h16v4H0z"/>
+    <path fill="${tones.activityBar}" d="M0 6h4v5H0z"/>
+    <path fill="${tones.statusBar}" d="M0 11h16v4H0z"/>
+  </svg>`;
+  return vscode.Uri.parse(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`);
 }
 
 function paletteItems(palette: readonly PaletteSwatch[], currentColor?: string): PaletteItem[] {
@@ -50,54 +68,58 @@ export async function pickPaletteColor(
   return picked?.color;
 }
 
-export function statusActionItems(input: {
+type StatusOptions = {
   palette: readonly PaletteSwatch[];
   currentColor?: string;
   showStatusBarLabel: boolean;
   showStatusBarIcon?: boolean;
   applied?: boolean;
   conflictCount?: number;
-}): ActionItem[] {
+};
+
+export function statusActionItems(input: StatusOptions): ActionItem[] {
+  const folder = folderColor();
+  const active = input.applied ? input.currentColor : undefined;
   const items: ActionItem[] = [
-    { label: "$(star-full) Favorite Colors...", action: { type: "favorites" } },
-    { label: "$(gear) Color My Workspaces Settings", action: { type: "settings" } },
     {
-      label: input.showStatusBarLabel ? "$(eye-closed) Hide status bar name" : "$(eye) Show status bar name",
-      action: { type: "toggleLabel" },
+      label: "Folder color",
+      description: `Always the same for this folder${folder && folder === active ? " · in use" : ""}`,
+      iconPath: folder ? colorSwatchIcon(folder) : new vscode.ThemeIcon("folder"),
+      action: { type: "folder" },
     },
-    {
-      label: input.showStatusBarIcon ? "$(eye-closed) Hide status bar icon" : "$(eye) Show status bar icon",
-      action: { type: "toggleIcon" },
-    },
-    { label: "$(symbol-misc) Pick status bar icon", action: { type: "pickIcon" } },
+    ...paletteItems(input.palette, active).map((item) => ({
+      ...item,
+      description: item.picked ? `${item.color} · in use` : item.color,
+      action: { type: "color" as const, color: item.color },
+    })),
+    { kind: vscode.QuickPickItemKind.Separator, label: "" },
     { label: "$(symbol-color) Surprise me", action: { type: "surprise" } },
-    { label: "$(folder) Use folder color", action: { type: "folder" } },
+    { label: "$(star-empty) Favorites", action: { type: "favorites" } },
   ];
   if (input.currentColor) {
-    items.push({ label: "$(star-add) Save Current Color as Favorite...", action: { type: "saveFavorite" } });
-    items.push({
-      label: "$(copy) Copy color",
-      description: input.currentColor,
-      action: { type: "copy" },
-    });
+    items.push(
+      { label: "$(add) Save this color as a favorite", action: { type: "saveFavorite" } },
+      { label: "$(copy) Copy color", description: input.currentColor, action: { type: "copy" } },
+    );
   }
-  if ((input.conflictCount ?? 0) > 0) {
-    items.push({
-      label: "$(sync) Reapply and take ownership",
-      description: `${input.conflictCount} external change${input.conflictCount === 1 ? "" : "s"}`,
-      action: { type: "reapply" },
-    });
+  items.push(
+    {
+      label: input.showStatusBarLabel ? "$(eye-closed) Hide the name" : "$(eye) Show the name",
+      action: { type: "toggleLabel" },
+    },
+    { label: "$(symbol-misc) Choose the icon", action: { type: "pickIcon" } },
+    {
+      label: input.showStatusBarIcon ? "$(eye-closed) Hide the icon" : "$(eye) Show the icon",
+      action: { type: "toggleIcon" },
+    },
+  );
+  if (input.conflictCount) {
+    items.push({ label: "$(sync) Paint again and keep mine", action: { type: "reapply" } });
   }
   if (input.applied) {
     items.push({ label: "$(trash) Clear color", action: { type: "reset" } });
   }
-  items.push(
-    { kind: vscode.QuickPickItemKind.Separator, label: "Colors" },
-    ...paletteItems(input.palette.slice(0, QUICK_PICK_COLOR_COUNT), input.currentColor).map((item) => ({
-      ...item,
-      action: { type: "color" as const, color: item.color },
-    })),
-  );
+  items.push({ label: "$(gear) Open settings", action: { type: "settings" } });
   return items;
 }
 
@@ -114,18 +136,32 @@ export async function pickCodicon(current?: string): Promise<string | undefined>
   return picked?.iconId;
 }
 
-export async function pickStatusAction(input: {
-  palette: readonly PaletteSwatch[];
-  currentColor?: string;
-  showStatusBarLabel: boolean;
-  showStatusBarIcon?: boolean;
-  applied?: boolean;
-  conflictCount?: number;
-}): Promise<StatusAction | undefined> {
-  const picked = await vscode.window.showQuickPick(statusActionItems(input), {
-    title: "Color My Workspaces",
-    placeHolder: "Change this workspace color",
-    matchOnDescription: true,
+export async function pickStatusAction(input: StatusOptions): Promise<StatusAction | undefined> {
+  const name = projectDisplayName({
+    customLabel: vscode.workspace.getConfiguration("workspaceColor").get<string>("label"),
+    workspaceName: vscode.workspace.name,
+    folders: vscode.workspace.workspaceFolders?.map(({ uri }) => uri) ?? [],
   });
-  return picked?.action;
+  const picker = vscode.window.createQuickPick<ActionItem>();
+  picker.title = `Color for ${name ?? "Workspace"}`;
+  picker.placeholder = "Pick a color";
+  picker.matchOnDescription = true;
+  picker.items = statusActionItems(input);
+  return new Promise((resolve) => {
+    picker.onDidChangeActive((items) => {
+      picker.prompt = items.length ? undefined : "No match";
+    });
+    picker.onDidAccept(() => {
+      const action = picker.selectedItems[0]?.action;
+      if (action) {
+        resolve(action);
+        picker.hide();
+      }
+    });
+    picker.onDidHide(() => {
+      picker.dispose();
+      resolve(undefined);
+    });
+    picker.show();
+  });
 }

@@ -1,10 +1,10 @@
 import * as vscode from "vscode";
-import { createLog, logError } from "./log.ts";
+import { initLog, logError } from "./log.ts";
 import { StatusController } from "./statusController.ts";
 import { WorkspaceColorController } from "./workspaceColorController.ts";
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  createLog(context);
+  initLog(context);
   const status = new StatusController();
   const controller = new WorkspaceColorController(context, status);
   context.subscriptions.push(status, controller);
@@ -49,7 +49,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.window.onDidChangeActiveColorTheme(() => controller.scheduleRefresh()),
   );
 
-  // Activation must not fail: commands stay registered, and every feature loads its state on first use.
   try {
     await controller.initialize();
   } catch (error) {

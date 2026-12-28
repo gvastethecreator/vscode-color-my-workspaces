@@ -1,6 +1,6 @@
 # Compatibility
 
-Version: 0.1.2 (release candidate)
+Version: 0.1.3
 Minimum VS Code: 1.134.0
 
 ## Supported environments
@@ -44,3 +44,9 @@ Automated tests cover:
 - empty/untitled windows;
 - 0.0.x legacy folder/workspace identity;
 - stored identity rebinding without ownership loss.
+
+## Upgrading from 0.1.2
+
+Named favorites use the same per-profile storage and file format. A save, rename or deletion replaces a lock left by a crashed window once the lock is at least 60 seconds old.
+
+Extension Host tests log activation and three panel open/close cycles. Each measurement has a 10-second ceiling to catch hangs. The separate [performance checks](performance.md) enforce the hot-path and bundle budgets.

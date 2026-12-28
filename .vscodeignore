@@ -29,6 +29,8 @@ media/*.svg
 media/source/**
 media/icon-512.png
 media/icon-source.png
-media/social-preview.png
+media/social-preview*.png
 logs/**
 *.vsix
+*.vsix.sha256
+release-artifact.json

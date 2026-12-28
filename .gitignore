@@ -4,6 +4,8 @@ dist-test/
 out/
 .vscode-test/
 *.vsix
+*.vsix.sha256
+release-artifact.json
 *.log
 logs/
 .DS_Store

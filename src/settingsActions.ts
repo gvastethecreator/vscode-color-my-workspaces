@@ -5,11 +5,7 @@ interface SettingsScope extends vscode.QuickPickItem {
   readonly uri?: vscode.Uri;
 }
 
-/**
- * Asks for the scope and confirmation, then returns the write to run. Callers can queue
- * that write without holding their queue while the user decides. Undefined means cancelled.
- */
-export async function requestSettingsChange(
+export async function changeSettings(
   namespace: string,
   title: string,
   keys: readonly string[],
