@@ -28,6 +28,8 @@ Open **Color My Workspaces Settings** to mix your own color or enter a hex value
 
 ## Good to know
 
+The panel uses surface colors to distinguish the editable fields. A check marks the selected swatch.
+
 - Works with local, remote, virtual, saved and multi-root workspaces.
 - VS Code can save colors in `.vscode/settings.json` or a `.code-workspace` file. Review those changes before committing. Turn off `workspaceColor.autoApply` to apply colors manually.
 - With a High Contrast theme, VS Code keeps its own colors.

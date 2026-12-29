@@ -1,7 +1,7 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 body {
-  --border: var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-descriptionForeground)));
+  --wash: color-mix(in srgb, currentColor 13%, transparent);
   --muted: var(--vscode-descriptionForeground);
   background: var(--vscode-editor-background);
   color: var(--vscode-foreground);
@@ -50,14 +50,12 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
   grid-template: 44px 172px 40px / 46px minmax(0, 1fr);
   border-radius: 7px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--border);
+  background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
 }
 .title, .status, [data-flag] {
   background-color: var(--bar, var(--vscode-editorWidget-background));
   color: var(--ink, var(--muted));
   transition: background-color .16s, color .16s;
-  outline: 1px solid var(--vscode-contrastBorder, transparent);
-  outline-offset: -1px;
 }
 @media (prefers-reduced-motion: reduce) {
   .title, .status, [data-flag] { transition: none; }
@@ -69,7 +67,7 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
   gap: 10px;
 }
 [data-flag] { padding: 0 14px; white-space: nowrap; }
-[data-flag]:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 75%, transparent); }
+[data-flag]:hover { text-decoration: underline; text-underline-offset: 3px; }
 .window :focus-visible, .palette :focus-visible {
   outline: 2px solid var(--vscode-focusBorder, var(--vscode-foreground));
   outline-offset: -3px;
@@ -78,7 +76,7 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
 .box {
   width: 15px;
   height: 15px;
-  border: 1.5px solid currentColor;
+  background: color-mix(in srgb, currentColor 24%, transparent);
   border-radius: 3px;
   display: grid;
   place-items: center;
@@ -100,7 +98,7 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
   align-self: center;
   border-radius: 5px;
   padding: 0 10px;
-  border: 1px solid var(--vscode-contrastBorder, color-mix(in srgb, currentColor 30%, transparent));
+  background: var(--wash);
 }
 [data-flag="activityBar"] { flex-direction: column; padding-top: 13px; }
 [data-flag="activityBar"] span:last-child { writing-mode: vertical-rl; }
@@ -125,9 +123,11 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
   height: 28px;
   font-weight: 600;
   width: 190px;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  padding-inline: 8px;
+  border-radius: 5px;
+  background: var(--wash);
 }
-.status input:hover, .status input:focus { border-color: currentColor; }
+.status input:hover, .status input:focus { background: color-mix(in srgb, currentColor 20%, transparent); }
 #pickIcon.off, .status input:disabled { opacity: .6; }
 [data-flag="statusBar"] { margin-left: auto; flex: none; align-self: stretch; }
 #iconMenu {
@@ -135,7 +135,7 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
   grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
   background: var(--vscode-input-background);
   padding: 8px;
-  outline: 1px solid var(--border);
+  border-radius: 6px;
 }
 #iconMenu button { height: 36px; display: grid; place-items: center; font-size: 20px; }
 #iconMenu button:hover { background: var(--vscode-toolbar-hoverBackground); }
@@ -146,16 +146,18 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
 .top, .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 #hex {
   font: 600 30px/1 var(--vscode-editor-font-family);
-  width: 7.4ch;
+  width: 8.4ch;
+  padding-inline: .5ch;
   height: 40px;
   letter-spacing: -.02em;
-  border-bottom: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--wash);
 }
-#hex:hover, #hex:focus { border-color: currentColor; }
-#hex[aria-invalid="true"] { border-color: var(--vscode-inputValidation-errorBorder, currentColor); }
+#hex:hover, #hex:focus { background: color-mix(in srgb, currentColor 20%, transparent); }
+#hex[aria-invalid="true"] { color: var(--vscode-errorForeground); }
 #hexError { color: var(--vscode-errorForeground); }
-.link { height: 30px; padding: 0 1px; border-bottom: 1px solid var(--muted); }
-.link:enabled:hover, footer button:hover { background: var(--vscode-toolbar-hoverBackground); border-color: currentColor; }
+.link { height: 30px; padding: 0 6px; border-radius: 4px; }
+.link:enabled:hover, footer button:hover { background: var(--vscode-toolbar-hoverBackground); text-decoration: underline; }
 .actions { margin-left: auto; gap: 18px; }
 #applyFromFolder, [role="switch"][aria-checked="true"] .box {
   background: var(--vscode-foreground);
@@ -169,7 +171,6 @@ h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1
   height: 132px;
   touch-action: none;
   cursor: crosshair;
-  outline: 1px solid var(--vscode-contrastBorder, transparent);
 }
 canvas { width: 100%; height: 100%; display: block; border-radius: 4px; }
 #dot {
@@ -178,14 +179,15 @@ canvas { width: 100%; height: 100%; display: block; border-radius: 4px; }
   height: 26px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 2.5px solid white;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 65%);
+  background: white;
+  box-shadow: 0 2px 7px #0006;
   cursor: crosshair;
 }
 #home {
   position: absolute;
   inset-block: 0;
-  border-left: 1.5px dashed;
+  width: 2px;
+  background: repeating-linear-gradient(white 0 5px, transparent 5px 9px);
   color: white;
   pointer-events: none;
 }
@@ -207,10 +209,9 @@ canvas { width: 100%; height: 100%; display: block; border-radius: 4px; }
   height: 34px;
   border-radius: 4px;
   overflow: hidden;
-  outline: 1px solid var(--vscode-contrastBorder, transparent);
 }
 .palette button { display: grid; place-items: center; }
-.palette [aria-pressed="true"], .palette button:hover { box-shadow: inset 0 0 0 2px currentColor; }
+.palette button:hover { filter: brightness(1.18); }
 .sliders, .behavior { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; }
 .sliders label { display: grid; grid-template-columns: 1fr auto; }
 input[type="range"] {
@@ -233,7 +234,7 @@ input[type="range"]::-webkit-slider-thumb {
 [role="switch"] small { display: block; font-size: 12px; color: var(--muted); }
 [role="switch"]:hover { background: var(--vscode-toolbar-hoverBackground); }
 .behavior label { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; min-height: 30px; }
-select { height: 28px; border-bottom: 1px solid var(--muted); }
+select { height: 28px; padding-inline: 7px; background: var(--wash); border-radius: 4px; }
 option { background: var(--vscode-editor-background); color: var(--vscode-foreground); }
 footer { display: flex; gap: 12px 20px; flex-wrap: wrap; color: var(--muted); }
 footer a { margin-left: auto; text-decoration: underline; }

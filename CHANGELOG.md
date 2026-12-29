@@ -2,6 +2,10 @@
 
 All notable changes to Color My Workspaces are documented in this file.
 
+## Unreleased
+
+- The panel uses surface colors to distinguish the editable fields. A check marks the selected swatch.
+
 ## [0.1.3] - 2026-12-26
 
 - Click a bar in the settings preview to turn its color on or off. Pick a shade on the spectrum, enter a hex value, or change the workspace name and icon in the same panel.
