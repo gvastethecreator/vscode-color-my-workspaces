@@ -1,6 +1,6 @@
 # Compatibility
 
-Version: 0.1.3
+Version: 0.1.4
 Minimum VS Code: 1.134.0
 
 ## Supported environments

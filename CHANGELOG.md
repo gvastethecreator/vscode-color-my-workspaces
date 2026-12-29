@@ -2,7 +2,7 @@
 
 All notable changes to Color My Workspaces are documented in this file.
 
-## Unreleased
+## [0.1.4] - 2026-12-29
 
 - The panel uses surface colors to distinguish the editable fields. A check marks the selected swatch.
 

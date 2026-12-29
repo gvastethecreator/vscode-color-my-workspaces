@@ -4,7 +4,7 @@
 
 Security fixes target the latest published Color My Workspaces version.
 
-Version: 0.1.3
+Version: 0.1.4
 
 ## Report privately
 
