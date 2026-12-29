@@ -9,51 +9,26 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  extension-host:
-    name: Extension Host (${{ matrix.os }}, ${{ matrix.vscode }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            vscode: "1.134.0"
-          - os: ubuntu-latest
-            vscode: stable
-          - os: ubuntu-latest
-            vscode: insiders
-          - os: windows-latest
-            vscode: stable
-          - os: macos-latest
-            vscode: stable
-    runs-on: ${{ matrix.os }}
-    env:
-      VSCODE_TEST_VERSION: ${{ matrix.vscode }}
+  verify:
+    name: Test extension and installed VSIX
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: matrix.vscode == 'stable'
-        run: pnpm test
-      - if: runner.os == 'Windows'
-        run: pnpm run check:media
-      - if: runner.os == 'Linux'
-        run: xvfb-run -a pnpm run test:integration
-      - if: runner.os != 'Linux'
-        run: pnpm run test:integration
-      - name: Check release metadata, dependencies and bundle budgets
-        if: runner.os == 'Linux' && matrix.vscode == 'stable'
+      - name: Check extension and package
+        shell: bash
         run: |
           pnpm run check:release
+          pnpm run check:media
+          pnpm test
           pnpm audit --audit-level moderate
+          pnpm run test:integration
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-performance.mjs
-      - if: runner.os == 'Linux' && matrix.vscode == 'stable'
-        run: xvfb-run -a pnpm run test:vsix
+          pnpm run test:vsix

@@ -41,30 +41,27 @@ Remove-Item Env:VSCODE_TEST_VERSION
 
 ## GitHub Actions
 
-1. Run **Release** with `artifact-only` from `main`.
-2. Confirm the uploaded VSIX hash.
-3. After approval, run `github-release` first to tag the commit, then `vscode-marketplace` and `open-vsx`.
-4. Run one registry at a time.
+Publish to Marketplace and Open VSX. A push to `main` runs CI. Start **Actions → Release** on `main` for an approved candidate.
 
-Environments, limited to `main`:
+| Input | What runs |
+| --- | --- |
+| `artifact-only` (default) | Build and test the VSIX. Download `color-my-workspaces-candidate` and check its SHA-256 before approval. |
+| `github-release` | After approval, use the candidate for this commit or build if none exists. Create the GitHub release once and sync the stores in the same job. |
+| `sync-stores` | Download the existing GitHub release and publish only missing versions. |
+| `verify-stores` | Compare each public VSIX with the GitHub download. No uploads. |
+| `verify-access` | Verify the same downloads and exchange the GitHub identity with each store. No uploads. |
 
-| Environment | Registry input | Preferred credential | Fallback secret |
-| --- | --- | --- | --- |
-| `github-release` | `github-release` | `GITHUB_TOKEN` | none |
-| `vscode-marketplace` | `vscode-marketplace` | Trusted Publishing (OIDC) | `VSCE_PAT` |
-| `open-vsx` | `open-vsx` | Trusted publishing (OIDC) | `OVSX_PAT` |
+Publishing a stable GitHub release from a draft also triggers the sync. Attach the original VSIX, its `.sha256` file and `release-artifact.json` before publishing. The `vX.Y.Z` tag must point to the candidate commit on `main`. A draft or prerelease does not publish to stores.
 
-A non-empty fallback secret takes precedence over OIDC. Delete the secret after trusted publishing works. A registry failure must not republish to the other registry.
+A matching version is a successful no-op. A different checksum, an unknown listing or a registry error fails the job. Resolve the cause before running `sync-stores`. Never move a tag or replace published files.
 
-### One-time registry setup
+### Trusted publishing
 
-VS Code Marketplace ([publisher management](https://marketplace.visualstudio.com/manage) → `gvastethecreator` → Trusted Publishing): repository owner `gvastethecreator`, repository `vscode-color-my-workspaces`, workflow `release.yml`, environment `vscode-marketplace`.
+Register `gvastethecreator` as the GitHub owner, `vscode-color-my-workspaces` as the repository, `release.yml` as the workflow and `github-release` as the environment in [Marketplace → Trusted Publishing](https://marketplace.visualstudio.com/manage/publishers/gvastethecreator). In [Open VSX → Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers), select GitHub Actions and use the same fields with namespace `gvastethecreator` and extension `color-my-workspaces`.
 
-Azure DevOps global PATs, which `VSCE_PAT` uses, [stop working on January 27, 2027](https://devblogs.microsoft.com/devops/retirement-of-global-personal-access-tokens-in-azure-devops/).
+Limit the `github-release` environment to the `main` branch and `v*.*.*` release tags. Run `verify-access` after setup. The workflow uses short-lived OIDC credentials. It needs no personal tokens.
 
-Open VSX ([Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers)): same owner, repository, and workflow, environment `open-vsx`. Registration needs [ownership of the namespace](https://github.com/eclipse-openvsx/openvsx/wiki/Namespace-Access), not only publish access. Until then, store an access token as the `OVSX_PAT` secret of the `open-vsx` environment.
-
-`pnpm run check:release -- --release` runs only when the input is not `artifact-only`. That mode requires a dated changelog entry.
+A new release requires a dated changelog. Windows supplies Segoe UI for the deterministic media check.
 
 ## Local package inspection
 
